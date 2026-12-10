@@ -18,6 +18,8 @@ Cada tarea de interfaz tiene un identificador (`IT-*`) que puede usarse para:
 - generar un heatmap solo con esos puntos;
 - comparar la misma tarea entre sesiones o participantes.
 
+> **Alcance importante:** las tareas evaluables son únicamente las que realiza el usuario en la interfaz original: **IT-1 a IT-4**. El análisis de tiempos, la generación de heatmaps, la reproducción de sesiones y el uso del visor son procedimientos del evaluador; **no son tareas del usuario ni forman parte del HTA**.
+
 ---
 
 ## 2. De la tarea del usuario a la tarea de interfaz
@@ -28,7 +30,8 @@ Cada tarea de interfaz tiene un identificador (`IT-*`) que puede usarse para:
 | Leer y comprender papers | **Consultar paper** | Respuesta del asistente visible |
 | Comparar y sintetizar papers | **Comparar papers** | Comparativa y síntesis visibles |
 | Registrar y organizar información | **Guardar evidencia** | Paper o vacío guardado en la bandeja |
-| Revisar una sesión de mirada | **Analizar sesión** | Sesión seleccionada, timeline reproducida |
+
+El visor y el análisis de datos no aparecen en esta tabla porque no son tareas del usuario de la interfaz.
 
 ---
 
@@ -161,36 +164,11 @@ Objetivo: completar una tarea de revisión de papers usando los controles visibl
 
 ---
 
-### IT-5 · Analizar sesión *(tarea de evaluación)*
-
-1. **Abrir visor**
-   - 1.1 Pulsar «Abrir visor».
-   - 1.2 Esperar la lista de sesiones.
-2. **Elegir sesión**
-   - 2.1 Seleccionar una sesión.
-   - 2.2 Revisar su resumen.
-3. **Reproducir sesión**
-   - 3.1 Pulsar «Reproducir» o mover el slider.
-   - 3.2 Observar el punto de mirada sobre la captura real.
-4. **Revisar zonas**
-   - 4.1 Leer las barras por zona.
-   - 4.2 Revisar la cronología y los elementos más vistos.
-5. **Exportar**
-   - 5.1 Descargar JSON o PNG.
-   - 5.2 Borrar la sesión si ya no se necesita.
-
-**Planes**
-
-- **Plan 0:** hacer 1, 2 y 3; después 4. Exportar en 5 cuando termine la revisión.
-- **Plan 1:** hacer 1.1 y 1.2.
-- **Plan 2:** hacer 2.1 y 2.2.
-- **Plan 3:** hacer 3.1 y 3.2.
-- **Plan 4:** hacer 4.1 y 4.2.
-- **Plan 5:** hacer 5.1 y 5.2.
-
 ---
 
-## 4. Instrumentación para tiempo y heatmap por tarea
+## 4. Instrumentación para la evaluación *(fuera del HTA)*
+
+Esta sección no define tareas del usuario. Solo indica cómo registrar los intervalos de las tareas **IT-1 a IT-4** para que el evaluador pueda medir tiempos y generar heatmaps.
 
 Cada tarea de interfaz se registra como un intervalo:
 
@@ -240,19 +218,14 @@ Los puntos de mirada ya guardan `t`, `nx`, `ny`, `region`, `element` y `nodeTitl
 | IT-4.3 | Enfocar guardado | clic en `[data-act="focus-paper"]` | paper visible en lienzo | Categorías / Lienzo |
 | IT-4.4 | Quitar guardado | clic en X de la bandeja | contador decrementado | Categorías |
 | IT-4.5 | Guardar vacío | clic en `[data-act="save-gap"]` | botón «Vacío guardado» | Lienzo |
-| IT-5.1 | Abrir visor | clic en «Abrir visor» | lista de sesiones visible | Visor |
-| IT-5.2 | Elegir sesión | clic en una sesión | detalle visible | Visor |
-| IT-5.3 | Reproducir sesión | clic en «Reproducir» | slider en movimiento | Visor |
-| IT-5.4 | Revisar zonas | cronología visible | cambio de tarea | Visor |
-| IT-5.5 | Exportar | clic en JSON/PNG | archivo descargado | Visor |
 
-La implementación puede usar atributos `data-task-id` en los controles y un `MutationObserver` para cerrar tareas cuya señal de fin es la aparición de un nodo.
+La implementación puede usar atributos `data-task-id` en los controles y un `MutationObserver` para cerrar tareas cuya señal de fin es la aparición de un nodo. Esto instrumenta las tareas del usuario; no crea tareas nuevas.
 
 ---
 
-## 5. Heatmap por tarea
+## 5. Heatmap por tarea *(procedimiento del evaluador)*
 
-Para cada intervalo de tarea:
+Este apartado es análisis de datos, no una tarea del usuario. Para cada intervalo de tarea:
 
 1. filtrar los puntos de la sesión por `t` dentro del intervalo;
 2. usar las coordenadas normalizadas `nx` y `ny`;
@@ -295,9 +268,9 @@ El visor actual usa `simpleheat`, que es la variante canvas-first del mismo enfo
 
 ---
 
-## 6. Evaluación
+## 6. Evaluación *(responsabilidad del evaluador)*
 
-Para cada tarea se puede registrar y comparar:
+Para cada tarea de interfaz se puede registrar y comparar:
 
 - **Tiempo:** `endedAt - startedAt`.
 - **Finalización:** completada, abandonada o repetida.
@@ -306,4 +279,4 @@ Para cada tarea se puede registrar y comparar:
 - **Recorrido:** orden de puntos dentro de la tarea.
 - **Elemento:** control o paper observado con más frecuencia.
 
-El visor ya muestra la línea de tiempo, el punto de mirada, las zonas y los elementos. El siguiente paso es añadir un selector de tarea que filtre puntos por `taskId` y dibuje el heatmap de esa tarea.
+El visor ya muestra la línea de tiempo, el punto de mirada, las zonas y los elementos. El siguiente paso es añadir un selector de tarea que filtre puntos por `taskId` y dibuje el heatmap de esa tarea. Ese selector pertenece a la herramienta de evaluación, no a las tareas evaluables de la interfaz.
