@@ -36,6 +36,10 @@ El botón ↻ de la barra superior reinicia la demostración.
 Los 18 papers, autores, revistas, DOI y respuestas de la IA son **ficticios** (simulación tipo Mago de Oz).
 No hay llamadas reales a una IA ni a Semantic Scholar.
 
+## Documentación
+
+- `docs/HTA-INTERFAZ.md` · HTA de tareas reales de la interfaz para medir tiempos y heatmaps por tarea.
+
 ## Estructura
 
 - `index.html` · `css/styles.css`
