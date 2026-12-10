@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tesis IA · Visor de mirada</title>
+  <link rel="stylesheet" href="css/visor.css">
+</head>
+<body>
+  <header class="visor-topbar">
+    <div class="visor-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7C3.7 7.6 7.3 5 12 5s8.3 2.6 9.94 6.65a1 1 0 0 1 0 .7C20.3 16.4 16.7 19 12 19s-8.3-2.6-9.94-6.65z"/><circle cx="12" cy="12" r="3"/></svg>
+      </span>
+      <div>
+        <strong>Tesis IA</strong>
+        <small>Visor de mirada</small>
+      </div>
+    </div>
+    <div class="visor-actions">
+      <span class="session-count" id="session-count">0 sesiones</span>
+      <button type="button" class="btn" id="refresh-btn" title="Actualizar la lista">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        Actualizar
+      </button>
+      <a class="btn btn-primary" href="/">Abrir prototipo</a>
+    </div>
+  </header>
+
+  <main class="visor-layout">
+    <aside class="sessions-panel" aria-labelledby="sessions-title">
+      <div class="panel-head">
+        <div>
+          <h1 id="sessions-title">Sesiones</h1>
+          <p>Una entrada por captura guardada.</p>
+        </div>
+        <span class="pill" id="list-count">0</span>
+      </div>
+      <div class="session-list" id="session-list"></div>
+      <div class="empty-list" id="empty-list" hidden>
+        <strong>No hay sesiones guardadas.</strong>
+        <p>Activa el seguimiento en el prototipo, calibra y usa la interfaz. Al desactivar el ojo se guarda la sesión.</p>
+        <a class="btn btn-primary" href="/">Ir al prototipo</a>
+      </div>
+      <p class="panel-note" id="list-note" hidden></p>
+    </aside>
+
+    <section class="detail" id="detail" hidden aria-live="polite">
+      <header class="detail-head">
+        <div>
+          <p class="eyebrow">Sesión seleccionada</p>
+          <h2 id="detail-title">—</h2>
+          <p class="detail-subtitle" id="detail-subtitle">—</p>
+        </div>
+        <div class="detail-actions">
+          <a class="btn" id="json-link" href="#" download>Descargar JSON</a>
+          <a class="btn" id="png-link" href="#" download>Descargar PNG</a>
+          <button type="button" class="btn btn-danger" id="delete-btn">Borrar sesión</button>
+        </div>
+      </header>
+
+      <div class="chips" id="detail-chips"></div>
+
+      <div class="detail-grid">
+        <section class="card heatmap-card" aria-labelledby="heatmap-title">
+          <div class="card-head">
+            <div>
+              <h3 id="heatmap-title">Mapa de calor</h3>
+              <p>Zonas con más tiempo de mirada.</p>
+            </div>
+            <span class="pill" id="heatmap-source">PNG guardado</span>
+          </div>
+          <div class="heatmap-frame" id="heatmap-frame">
+            <img id="heatmap-img" alt="Mapa de calor de la sesión seleccionada">
+            <canvas id="heatmap-canvas" hidden aria-label="Mapa de calor generado desde los puntos"></canvas>
+          </div>
+          <div class="legend">
+            <span class="legend-title">Atención visual</span>
+            <span class="legend-gradient"></span>
+            <span class="legend-labels"><span>Baja</span><span>Alta</span></span>
+          </div>
+        </section>
+
+        <aside class="metrics">
+          <section class="card metrics-card" aria-labelledby="metrics-title">
+            <div class="card-head">
+              <h3 id="metrics-title">Resumen</h3>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric"><span>Duración</span><strong id="m-duration">—</strong></div>
+              <div class="metric"><span>Puntos</span><strong id="m-points">—</strong></div>
+              <div class="metric"><span>Frecuencia</span><strong id="m-rate">—</strong></div>
+              <div class="metric"><span>Zona más observada</span><strong id="m-zone">—</strong></div>
+              <div class="metric"><span>Pantalla</span><strong id="m-screen">—</strong></div>
+              <div class="metric"><span>Modelo</span><strong id="m-model">—</strong></div>
+            </div>
+          </section>
+
+          <section class="card files-card" aria-labelledby="files-title">
+            <div class="card-head">
+              <h3 id="files-title">Archivos</h3>
+            </div>
+            <p class="file-line"><span>JSON</span><code id="file-json">—</code></p>
+            <p class="file-line"><span>PNG</span><code id="file-png">—</code></p>
+            <p class="file-line"><span>ID</span><code id="file-id">—</code></p>
+            <p class="hint">Los archivos viven en <code>gaze-sessions/</code>. Esta vista es local.</p>
+          </section>
+        </aside>
+      </div>
+
+      <section class="card path-card" aria-labelledby="path-title">
+        <div class="card-head">
+          <div>
+            <h3 id="path-title">Recorrido de mirada</h3>
+            <p>Cada punto es una muestra; la línea sugiere el orden temporal.</p>
+          </div>
+        </div>
+        <div class="path-frame">
+          <canvas id="path-canvas" aria-label="Recorrido de los puntos de mirada"></canvas>
+        </div>
+      </section>
+    </section>
+
+    <section class="empty-state" id="empty-state">
+      <div class="empty-icon" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7C3.7 7.6 7.3 5 12 5s8.3 2.6 9.94 6.65a1 1 0 0 1 0 .7C20.3 16.4 16.7 19 12 19s-8.3-2.6-9.94-6.65z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div>
+      <h2 id="empty-title">Selecciona una sesión</h2>
+      <p id="empty-copy">Elige una sesión de la izquierda para ver su heatmap, sus métricas y el recorrido de mirada.</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" hidden role="status"></div>
+  <script src="js/visor.js"></script>
+</body>
+</html>

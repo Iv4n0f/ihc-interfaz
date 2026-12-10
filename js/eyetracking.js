@@ -1,7 +1,7 @@
-/* Seguimiento ocular opcional con MediaPipe Face Mesh + regresión ridge propia.
-   - Usa iris y landmarks faciales locales (mediapipe/face_mesh).
-   - Calibra con 35 puntos, guarda sesiones y genera un heatmap por sesión.
-   - No usa WebGazer. */
+/* Seguimiento ocular opcional con WebGazer.
+   - Se activa desde el icono discreto de la barra superior.
+   - Al activarse pide cámara, calibra con 35 puntos y muestra la zona de mirada.
+   - Guarda los puntos de cada sesión y genera un mapa de calor por sesión. */
 (function () {
   'use strict';
 
@@ -21,6 +21,7 @@
   var heatCount = $('#gaze-heat-count');
   var heat = $('#gaze-heat');
   var heatCanvas = $('#gaze-heat-canvas');
+  var heatBar = $('#gaze-heat .gaze-heat-bar');
   var heatMeta = $('#gaze-heat-meta');
   var heatSelect = $('#gaze-heat-select');
   var heatEmpty = $('#gaze-heat-empty');
@@ -37,7 +38,6 @@
   var MAX_POINTS = 6000;
   var MIN_SESSION_POINTS = 12;
   var SAMPLE_MS = 100;
-  var MODEL_NAME = 'mediapipe-facemesh-ridge-v1';
 
   var state = {
     on: false,
@@ -49,18 +49,7 @@
     gazeSeen: false,
     gazeHide: null,
     toastTimer: null,
-    session: null,
-    video: null,
-    stream: null,
-    faceMesh: null,
-    looping: false,
-    lastFeatures: null,
-    calibSamples: [],
-    calibW: 0,
-    calibH: 0,
-    model: null,
-    smooth: null,
-    lastRestartToast: 0
+    session: null
   };
 
   var sessions = loadSessions();
@@ -93,6 +82,7 @@
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(sessions.slice(-MAX_SESSIONS)));
     } catch (err) {
+      // Si se llena el almacenamiento, conserva solo las sesiones más recientes.
       sessions = sessions.slice(-4);
       try { localStorage.setItem(STORE_KEY, JSON.stringify(sessions)); } catch (e2) {}
     }
@@ -145,9 +135,7 @@
         throw new Error((data && data.error) || 'No se pudo guardar la sesión');
       }
       session._files = data.files;
-      toast(data.files && data.files.png
-        ? 'Sesión guardada en gaze-sessions/ (JSON + PNG).'
-        : 'Sesión guardada en gaze-sessions/ (JSON).', 'ok', 5000);
+      toast('Sesión guardada en gaze-sessions/ (JSON + PNG).', 'ok', 5000);
     } catch (err) {
       console.warn('[gaze] No se pudo guardar la sesión en el servidor', err);
       toast('Sesión guardada en el navegador; no se pudo escribir en gaze-sessions/.', 'error', 6000);
@@ -162,7 +150,7 @@
     toggle.setAttribute('aria-busy', String(!!busy));
     toggle.disabled = !!busy;
     var label = busy
-      ? 'Iniciando MediaPipe Face Mesh…'
+      ? 'Iniciando seguimiento ocular…'
       : on
         ? 'Desactivar seguimiento ocular'
         : 'Activar seguimiento ocular';
@@ -179,9 +167,6 @@
     pointsWrap.innerHTML = '';
     state.points = [];
     state.point = 0;
-    state.calibSamples = [];
-    state.calibW = Math.max(1, window.innerWidth);
-    state.calibH = Math.max(1, window.innerHeight);
     for (var i = 0; i < POINTS; i++) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -206,15 +191,14 @@
   }
 
   function recordSamples(x, y) {
+    if (!window.webgazer) return;
     var samples = 0;
     function tick() {
       if (!state.calibrating) return;
-      if (state.lastFeatures) {
-        state.calibSamples.push({
-          features: state.lastFeatures.slice(),
-          x: x / state.calibW,
-          y: y / state.calibH
-        });
+      try {
+        window.webgazer.recordScreenPosition(x, y, 'click');
+      } catch (err) {
+        console.warn('[gaze] No se pudo registrar una muestra de calibración', err);
       }
       samples += 1;
       if (samples < 3) setTimeout(tick, 100);
@@ -224,11 +208,7 @@
 
   function onPointClick(event) {
     event.preventDefault();
-    if (!state.calibrating || state.locked) return;
-    if (!state.lastFeatures) {
-      toast('No se detecta el rostro. Acomódate frente a la cámara y vuelve a intentarlo.', 'error', 3800);
-      return;
-    }
+    if (!state.calibrating || state.locked || !window.webgazer) return;
     var btn = event.currentTarget;
     if (!btn || btn.classList.contains('done')) return;
 
@@ -242,6 +222,7 @@
     btn.classList.remove('current');
     btn.disabled = true;
 
+    // Se mantiene la mirada en el punto mientras se recogen 3 muestras.
     setTimeout(function () {
       if (!state.calibrating) { state.locked = false; return; }
       state.locked = false;
@@ -259,42 +240,10 @@
     }, 440);
   }
 
-  function finishCalibration() {
-    if (!state.calibrating) return;
-    state.calibrating = false;
-
-    if (state.calibSamples.length < 30) {
-      calib.hidden = true;
-      stopTracking('No se pudo calibrar: se detectó el rostro en muy pocos puntos.');
-      return;
-    }
-
-    try {
-      state.model = fitRidge(state.calibSamples, 1);
-    } catch (err) {
-      console.error('[gaze] No se pudo entrenar el modelo', err);
-      calib.hidden = true;
-      stopTracking('No se pudo entrenar el modelo de mirada. Vuelve a calibrar.');
-      return;
-    }
-
-    state.gazeSeen = false;
-    state.smooth = null;
-    calib.hidden = true;
-    layer.hidden = true;
-    beginSession();
-    toast('Calibración completa. Modelo MediaPipe activo; el círculo sigue tu mirada.', 'ok', 5200);
-    setTimeout(function () {
-      if (state.on && !state.gazeSeen) {
-        toast('No se detecta la mirada. Revisa la cámara, la luz y vuelve a calibrar.', 'error', 6500);
-      }
-    }, 3200);
-  }
-
   function beginSession() {
     state.session = {
       id: 'g' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      model: MODEL_NAME,
+      model: 'webgazer-ridge-v1',
       startedAt: Date.now(),
       endedAt: null,
       duration: 0,
@@ -312,7 +261,11 @@
     if (now - s.lastAt < SAMPLE_MS) return;
     s.lastAt = now;
     if (s.points.length >= MAX_POINTS) return;
-    s.points.push({ x: Math.round(x), y: Math.round(y), t: now - s.startedAt });
+    s.points.push({
+      x: Math.round(x),
+      y: Math.round(y),
+      t: now - s.startedAt
+    });
   }
 
   function endSession(silent) {
@@ -329,119 +282,47 @@
     if (sessions.length > MAX_SESSIONS) sessions = sessions.slice(-MAX_SESSIONS);
     saveSessions();
     updateHeatButton();
-    if (!silent) toast('Sesión guardada: ' + s.points.length + ' puntos de mirada.', 'ok', 4500);
+    if (!silent) {
+      toast('Sesión guardada: ' + s.points.length + ' puntos de mirada.', 'ok', 4500);
+    }
     saveSessionToServer(s);
     return true;
   }
 
-  function updateGaze(x, y) {
-    x = Math.max(0, Math.min(window.innerWidth - 1, x));
-    y = Math.max(0, Math.min(window.innerHeight - 1, y));
+  function finishCalibration() {
+    if (!state.calibrating) return;
+    state.calibrating = false;
+    state.gazeSeen = false;
+    calib.hidden = true;
+    layer.hidden = true;
+    beginSession();
+    try {
+      window.webgazer.addMouseEventListeners();
+    } catch (err) {
+      console.warn('[gaze] No se pudieron reactivar los eventos de ratón', err);
+    }
+    toast('Calibración completa. Sesión de mirada iniciada; el círculo sigue tu mirada.', 'ok', 5000);
+    setTimeout(function () {
+      if (state.on && !state.gazeSeen) {
+        toast('No se detecta la mirada. Revisa la cámara, la luz y vuelve a calibrar.', 'error', 6500);
+      }
+    }, 3200);
+  }
+
+  function onGaze(data) {
+    if (!state.on || state.calibrating) return;
+    if (!data || !isFinite(data.x) || !isFinite(data.y)) {
+      if (state.gazeHide) clearTimeout(state.gazeHide);
+      state.gazeHide = setTimeout(function () { layer.hidden = true; }, 1500);
+      return;
+    }
+    if (state.gazeHide) { clearTimeout(state.gazeHide); state.gazeHide = null; }
+    var x = Math.max(0, Math.min(window.innerWidth - 1, data.x));
+    var y = Math.max(0, Math.min(window.innerHeight - 1, data.y));
     state.gazeSeen = true;
     zone.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     if (layer.hidden) layer.hidden = false;
     recordGazePoint(x, y);
-  }
-
-  function scheduleGazeHide() {
-    if (state.gazeHide) clearTimeout(state.gazeHide);
-    state.gazeHide = setTimeout(function () { layer.hidden = true; }, 1400);
-  }
-
-  function onFaceResults(results) {
-    if (!state.on) return;
-    var landmarks = results && results.multiFaceLandmarks && results.multiFaceLandmarks[0];
-    if (!landmarks) {
-      state.lastFeatures = null;
-      scheduleGazeHide();
-      return;
-    }
-    var features = extractFeatures(landmarks);
-    if (!features) {
-      state.lastFeatures = null;
-      scheduleGazeHide();
-      return;
-    }
-    state.lastFeatures = features;
-    if (!state.calibrating && state.model) {
-      var p = predict(features);
-      if (p) updateGaze(p.x, p.y);
-    }
-  }
-
-  function createFaceMesh() {
-    var faceMesh = new window.FaceMesh({
-      locateFile: function (file) {
-        return new URL('mediapipe/face_mesh/' + file, document.baseURI).href;
-      }
-    });
-    faceMesh.setOptions({
-      maxNumFaces: 1,
-      refineLandmarks: true,
-      minDetectionConfidence: 0.5,
-      minTrackingConfidence: 0.5
-    });
-    faceMesh.onResults(onFaceResults);
-    return faceMesh;
-  }
-
-  async function restartFaceMesh() {
-    if (!state.looping || !state.on) return;
-    try {
-      if (state.faceMesh) await state.faceMesh.close();
-    } catch (err) {}
-    state.faceMesh = null;
-    await new Promise(function (resolve) { setTimeout(resolve, 700); });
-    if (!state.looping || !state.on) return;
-    try {
-      state.faceMesh = createFaceMesh();
-      await state.faceMesh.initialize();
-      var now = Date.now();
-      if (now - state.lastRestartToast > 5000) {
-        state.lastRestartToast = now;
-        toast('Rastreador facial reiniciado. Mantén el rostro dentro de la cámara.', 'info', 3600);
-      }
-    } catch (err) {
-      console.warn('[gaze] No se pudo reiniciar Face Mesh', err);
-    }
-  }
-
-  async function faceLoop() {
-    if (!state.looping) return;
-    if (!state.faceMesh || !state.video) {
-      setTimeout(faceLoop, 100);
-      return;
-    }
-    var started = Date.now();
-    try {
-      await state.faceMesh.send({ image: state.video });
-    } catch (err) {
-      console.warn('[gaze] Error al procesar el fotograma', err);
-      await restartFaceMesh();
-    }
-    if (!state.looping) return;
-    var elapsed = Date.now() - started;
-    setTimeout(faceLoop, Math.max(8, 33 - elapsed));
-  }
-
-  function cleanupCamera() {
-    state.looping = false;
-    if (state.faceMesh) {
-      try { state.faceMesh.close(); } catch (err) {}
-      state.faceMesh = null;
-    }
-    if (state.stream) {
-      try { state.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (err) {}
-      state.stream = null;
-    }
-    if (state.video) {
-      try { state.video.pause(); state.video.srcObject = null; } catch (err) {}
-      try { state.video.remove(); } catch (err) {}
-      state.video = null;
-    }
-    state.lastFeatures = null;
-    state.model = null;
-    state.smooth = null;
   }
 
   function stopTracking(message) {
@@ -455,274 +336,69 @@
     calib.hidden = true;
     layer.hidden = true;
     setToggle(false, false);
-    cleanupCamera();
     if (!wasOn) return;
+
+    var wg = window.webgazer;
+    if (wg) {
+      try { wg.removeMouseEventListeners(); } catch (err) {}
+      try { wg.clearGazeListener(); } catch (err) {}
+      try { wg.pause(); } catch (err) {}
+      try { if (wg.stopVideo) wg.stopVideo(); } catch (err) {}
+      try { wg.end(); } catch (err) {}
+    }
     toast(message || 'Seguimiento ocular desactivado.', 'info', 3200);
   }
 
   async function startTracking() {
     if (state.on || state.starting) return;
-    if (typeof window.FaceMesh !== 'function') {
-      toast('No se pudo cargar MediaPipe Face Mesh. Revisa mediapipe/face_mesh/face_mesh.js.', 'error', 6500);
-      return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast('Este navegador no permite acceder a la cámara.', 'error', 6500);
+    if (!window.webgazer) {
+      toast('No se pudo cargar WebGazer. Revisa que el archivo js/vendor/webgazer.js exista.', 'error', 6500);
       return;
     }
 
     state.starting = true;
     setToggle(false, true);
     layer.hidden = true;
-    toast('Iniciando MediaPipe Face Mesh y cámara…', 'info', 5200);
+    toast('Permite el acceso a la cámara para iniciar el seguimiento ocular.', 'info', 5200);
 
+    var wg = window.webgazer;
     try {
-      var stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false
-      });
-      state.stream = stream;
+      // Recursos locales de MediaPipe para no depender de CDN.
+      wg.params.faceMeshSolutionPath = new URL('mediapipe/face_mesh', document.baseURI).href;
+      wg.setRegression('ridge');
+      wg.setTracker('TFFacemesh');
+      wg.applyKalmanFilter(true);
+      wg.saveDataAcrossSessions(false);
+      wg.showVideoPreview(false);
+      wg.showPredictionPoints(false);
+      wg.params.showFaceOverlay = false;
+      wg.params.showFaceFeedbackBox = false;
+      wg.params.showVideo = false;
+      wg.params.showGazeDot = false;
+      wg.setGazeListener(onGaze);
 
-      var video = document.createElement('video');
-      video.autoplay = true;
-      video.muted = true;
-      video.playsInline = true;
-      video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
-      video.srcObject = stream;
-      document.body.appendChild(video);
-      state.video = video;
-      video.play().catch(function () {});
-      await new Promise(function (resolve) {
-        if (video.readyState >= 2) return resolve();
-        var done = false;
-        function finish() {
-          if (done) return;
-          done = true;
-          resolve();
-        }
-        video.addEventListener('loadeddata', finish, { once: true });
-        setTimeout(finish, 1200);
-      });
+      await wg.begin();
+      wg.showVideoPreview(false);
+      wg.showPredictionPoints(false);
+      try { wg.removeMouseEventListeners(); } catch (err) {}
 
-      state.faceMesh = createFaceMesh();
-      await state.faceMesh.initialize();
+      // Cada activación empieza con una calibración limpia.
+      try { await wg.clearData(); } catch (err) {}
 
       state.starting = false;
       state.on = true;
-      state.model = null;
-      state.smooth = null;
-      state.lastFeatures = null;
       setToggle(true, false);
       showCalibration();
-      state.looping = true;
-      faceLoop();
       toast('Cámara activa. Calibra la mirada con los 35 puntos.', 'info', 5000);
     } catch (err) {
-      console.error('[gaze] Error al iniciar MediaPipe', err);
+      console.error('[gaze] Error al iniciar WebGazer', err);
       state.starting = false;
       state.on = false;
       setToggle(false, false);
-      cleanupCamera();
-      toast('No se pudo iniciar MediaPipe. Revisa el permiso de cámara y que los archivos de mediapipe/face_mesh estén completos.', 'error', 7000);
+      try { wg.end(); } catch (e) {}
+      toast('No se pudo activar la cámara. Revisa el permiso del navegador y que la cámara no esté en uso.', 'error', 7000);
     }
   }
-
-  /* ---------- Modelo: landmarks -> mirada ---------- */
-
-  function dist(a, b) {
-    var dx = a.x - b.x;
-    var dy = a.y - b.y;
-    return Math.sqrt(dx * dx + dy * dy);
-  }
-
-  function avgPoint(lm, ids) {
-    var x = 0, y = 0, n = 0;
-    for (var i = 0; i < ids.length; i++) {
-      var p = lm[ids[i]];
-      if (!p) return null;
-      x += p.x; y += p.y; n++;
-    }
-    return n ? { x: x / n, y: y / n } : null;
-  }
-
-  function eyeData(lm, outer, inner, upper, lower, irisIds) {
-    var o = lm[outer], i = lm[inner], u = lm[upper], l = lm[lower];
-    if (!o || !i || !u || !l) return null;
-    var minX = Math.min(o.x, i.x), maxX = Math.max(o.x, i.x);
-    var minY = Math.min(o.y, i.y, u.y, l.y), maxY = Math.max(o.y, i.y, u.y, l.y);
-    var w = Math.max(1e-6, maxX - minX);
-    var h = Math.max(1e-6, maxY - minY);
-    var iris = avgPoint(lm, irisIds);
-    if (!iris) return null;
-    return {
-      x: (iris.x - minX) / w,
-      y: (iris.y - minY) / h,
-      open: Math.abs(u.y - l.y) / w
-    };
-  }
-
-  function extractFeatures(lm) {
-    if (!lm || lm.length < 478) return null;
-    var left = eyeData(lm, 33, 133, 159, 145, [468, 469, 470, 471, 472]);
-    var right = eyeData(lm, 362, 263, 386, 374, [473, 474, 475, 476, 477]);
-    if (!left || !right) return null;
-
-    var nose = lm[1], chin = lm[152], forehead = lm[10];
-    if (!nose || !chin || !forehead) return null;
-
-    var inter = dist(lm[33], lm[263]);
-    if (!(inter > 1e-6)) return null;
-
-    var eyeMidX = (lm[33].x + lm[263].x) / 2;
-    var eyeMidY = (lm[33].y + lm[263].y) / 2;
-    var yaw = (nose.x - eyeMidX) / inter;
-    var pitch = (nose.y - eyeMidY) / inter;
-    var roll = Math.atan2(lm[263].y - lm[33].y, lm[263].x - lm[33].x);
-    var faceCenterX = (lm[234].x + lm[454].x) / 2;
-    var faceCenterY = (forehead.y + chin.y) / 2;
-    var avgX = (left.x + right.x) / 2;
-    var avgY = (left.y + right.y) / 2;
-    var convX = left.x - right.x;
-    var convY = left.y - right.y;
-
-    var f = [
-      left.x, left.y, right.x, right.y, left.open, right.open,
-      avgX, avgY, convX, convY, yaw, pitch, roll,
-      faceCenterX, faceCenterY, inter
-    ];
-    for (var i = 0; i < f.length; i++) {
-      if (!isFinite(f[i])) return null;
-    }
-    return f;
-  }
-
-  function expandFeatures(f) {
-    var out = f.slice();
-    for (var i = 0; i < f.length; i++) out.push(f[i] * f[i]);
-    out.push(
-      f[6] * f[7],
-      f[0] * f[2],
-      f[1] * f[3],
-      f[10] * f[11],
-      f[6] * f[10],
-      f[7] * f[11]
-    );
-    return out;
-  }
-
-  function dot(a, b) {
-    var s = 0;
-    for (var i = 0; i < a.length; i++) s += a[i] * b[i];
-    return s;
-  }
-
-  function solveLinear(A, b) {
-    var n = A.length;
-    var M = new Array(n);
-    for (var i = 0; i < n; i++) M[i] = A[i].slice().concat([b[i]]);
-    for (var col = 0; col < n; col++) {
-      var pivot = col;
-      for (var r = col + 1; r < n; r++) {
-        if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
-      }
-      if (Math.abs(M[pivot][col]) < 1e-12) throw new Error('Matriz singular');
-      if (pivot !== col) {
-        var tmp = M[col]; M[col] = M[pivot]; M[pivot] = tmp;
-      }
-      var div = M[col][col];
-      for (var k = col; k <= n; k++) M[col][k] /= div;
-      for (var row = 0; row < n; row++) {
-        if (row === col) continue;
-        var factor = M[row][col];
-        if (!factor) continue;
-        for (var k2 = col; k2 <= n; k2++) M[row][k2] -= factor * M[col][k2];
-      }
-    }
-    var x = new Array(n);
-    for (var i2 = 0; i2 < n; i2++) x[i2] = M[i2][n];
-    return x;
-  }
-
-  function fitRidge(samples, lambda) {
-    if (!samples.length) throw new Error('Sin muestras');
-    var expanded = samples.map(function (s) { return expandFeatures(s.features); });
-    var dim = expanded[0].length;
-    var n = samples.length;
-    var means = new Array(dim).fill(0);
-    var stds = new Array(dim).fill(1);
-
-    for (var j = 0; j < dim; j++) {
-      var sum = 0;
-      for (var i = 0; i < n; i++) sum += expanded[i][j];
-      means[j] = sum / n;
-      var ss = 0;
-      for (var i2 = 0; i2 < n; i2++) {
-        var d = expanded[i2][j] - means[j];
-        ss += d * d;
-      }
-      stds[j] = Math.sqrt(ss / Math.max(1, n - 1)) || 1;
-    }
-
-    var zRows = expanded.map(function (row) {
-      var z = [1];
-      for (var k = 0; k < dim; k++) z.push((row[k] - means[k]) / stds[k]);
-      return z;
-    });
-
-    var p = dim + 1;
-    var A = new Array(p);
-    var bx = new Array(p).fill(0);
-    var by = new Array(p).fill(0);
-    for (var a = 0; a < p; a++) {
-      A[a] = new Array(p).fill(0);
-    }
-    for (var s = 0; s < n; s++) {
-      var z = zRows[s];
-      var tx = samples[s].x;
-      var ty = samples[s].y;
-      for (var r1 = 0; r1 < p; r1++) {
-        bx[r1] += z[r1] * tx;
-        by[r1] += z[r1] * ty;
-        for (var c1 = 0; c1 < p; c1++) A[r1][c1] += z[r1] * z[c1];
-      }
-    }
-    for (var d2 = 1; d2 < p; d2++) A[d2][d2] += lambda;
-
-    return {
-      dim: dim,
-      means: means,
-      stds: stds,
-      wx: solveLinear(A.map(function (row) { return row.slice(); }), bx),
-      wy: solveLinear(A.map(function (row) { return row.slice(); }), by)
-    };
-  }
-
-  function predict(features) {
-    var model = state.model;
-    if (!model) return null;
-    var expanded = expandFeatures(features);
-    if (expanded.length !== model.dim) return null;
-    var z = [1];
-    for (var i = 0; i < model.dim; i++) {
-      z.push((expanded[i] - model.means[i]) / model.stds[i]);
-    }
-    var nx = dot(z, model.wx);
-    var ny = dot(z, model.wy);
-    if (!isFinite(nx) || !isFinite(ny)) return null;
-
-    var x = nx * window.innerWidth;
-    var y = ny * window.innerHeight;
-    if (!state.smooth) {
-      state.smooth = { x: x, y: y };
-    } else {
-      var alpha = 0.32;
-      state.smooth.x += (x - state.smooth.x) * alpha;
-      state.smooth.y += (y - state.smooth.y) * alpha;
-    }
-    return { x: state.smooth.x, y: state.smooth.y };
-  }
-
-  /* ---------- Mapa de calor y sesiones ---------- */
 
   function formatDate(ts) {
     try {
@@ -773,6 +449,7 @@
 
     if (!session || !session.points || session.points.length < 2) return false;
 
+    // Densidad en baja resolución para que el mapa sea fluido.
     var scale = 0.25;
     var w = Math.max(1, Math.ceil(W * scale));
     var h = Math.max(1, Math.ceil(H * scale));
@@ -840,6 +517,7 @@
       return;
     }
     if (heatEmpty) heatEmpty.hidden = true;
+
     if (heatMeta) {
       var dur = session.duration || ((session.endedAt || Date.now()) - session.startedAt) || 0;
       heatMeta.textContent = formatDate(session.startedAt) + ' · ' +

@@ -1383,3 +1383,10 @@ kbd {
   .gaze-heat-bar .btn-quiet { height: 28px; }
   .gaze-heat-legend { left: 12px; bottom: 12px; width: 165px; }
 }
+
+.gaze-heat-bar a.btn-quiet {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

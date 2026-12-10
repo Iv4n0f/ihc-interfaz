@@ -7,4 +7,10 @@ Aquí se guardan las sesiones del seguimiento ocular:
 
 Cada archivo se genera desde el navegador al desactivar el seguimiento ocular o al abrir el mapa de calor. Los datos son locales y no se envían a ningún servicio externo.
 
-Para borrar una sesión, usa el botón **Borrar sesión** dentro del mapa de calor o elimina manualmente el par de archivos.
+Puedes revisar todas las sesiones en el visor:
+
+```text
+http://localhost:5173/visor.html
+```
+
+Para borrar una sesión, usa el botón **Borrar sesión** dentro del visor o del mapa de calor, o elimina manualmente el par de archivos.
