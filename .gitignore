@@ -9,3 +9,6 @@ Thumbs.db
 # Sesiones de mirada generadas en tiempo de uso
 gaze-sessions/*.json
 gaze-sessions/*.png
+gaze-sessions/*.jpg
+gaze-sessions/*.jpeg
+gaze-sessions/*.webp
