@@ -1,0 +1,11 @@
+# Binarios locales
+node.exe
+
+# Logs y temporales
+*.log
+.DS_Store
+Thumbs.db
+
+# Sesiones de mirada generadas en tiempo de uso
+gaze-sessions/*.json
+gaze-sessions/*.png
