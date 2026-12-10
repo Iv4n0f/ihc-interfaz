@@ -1390,3 +1390,25 @@ kbd {
   align-items: center;
   justify-content: center;
 }
+
+/* Mostrar/ocultar burbuja de mirada */
+.gaze-bubble-wrap {
+  display: inline-flex;
+  opacity: .3;
+  transition: opacity .15s ease;
+}
+.gaze-bubble-wrap:hover,
+.gaze-bubble-wrap:focus-within { opacity: 1; }
+.gaze-bubble-toggle {
+  width: 30px; height: 30px; padding: 0;
+  justify-content: center; position: relative;
+}
+.gaze-bubble-toggle .ic { width: 15px; height: 15px; }
+.gaze-bubble-toggle.is-off { color: var(--muted2); }
+.gaze-bubble-toggle.is-off::after {
+  content: ""; position: absolute; width: 18px; height: 1.5px;
+  background: currentColor; transform: rotate(-45deg);
+}
+@media (hover: none) {
+  .gaze-bubble-wrap { opacity: .7; }
+}

@@ -8,6 +8,8 @@
   var $ = function (sel) { return document.querySelector(sel); };
   var toggle = $('#gaze-toggle');
   var wrap = $('#gaze-wrap');
+  var bubbleWrap = $('#gaze-bubble-wrap');
+  var bubbleToggle = $('#gaze-bubble-toggle');
   var layer = $('#gaze-layer');
   var zone = $('#gaze-zone');
   var calib = $('#gaze-calib');
@@ -49,7 +51,8 @@
     gazeSeen: false,
     gazeHide: null,
     toastTimer: null,
-    session: null
+    session: null,
+    bubbleVisible: true
   };
 
   var sessions = loadSessions();
@@ -156,6 +159,23 @@
         : 'Activar seguimiento ocular';
     toggle.title = label;
     toggle.setAttribute('aria-label', label);
+    if (bubbleWrap) bubbleWrap.hidden = !on;
+    updateBubbleButton();
+  }
+
+  function updateBubbleButton() {
+    if (!bubbleToggle) return;
+    bubbleToggle.classList.toggle('is-off', !state.bubbleVisible);
+    bubbleToggle.setAttribute('aria-pressed', String(state.bubbleVisible));
+    var label = state.bubbleVisible ? 'Ocultar burbuja de mirada' : 'Mostrar burbuja de mirada';
+    bubbleToggle.title = label;
+    bubbleToggle.setAttribute('aria-label', label);
+  }
+
+  function setBubbleVisible(visible) {
+    state.bubbleVisible = !!visible;
+    if (!state.bubbleVisible) layer.hidden = true;
+    updateBubbleButton();
   }
 
   function updateProgress() {
@@ -240,6 +260,75 @@
     }, 440);
   }
 
+  function readView() {
+    try {
+      return window.TI && window.TI.app && typeof window.TI.app.view === 'function'
+        ? window.TI.app.view()
+        : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function captureLayout() {
+    var W = Math.max(1, window.innerWidth);
+    var H = Math.max(1, window.innerHeight);
+    var specs = [
+      ['topbar', 'Barra superior', '.topbar'],
+      ['palette', 'Categorías', '#palette'],
+      ['canvas', 'Lienzo', '.canvas'],
+      ['assistant', 'Asistente', '#assistant'],
+      ['minimap', 'Minimapa', '.minimap'],
+      ['tools', 'Herramientas', '.canvas-tools']
+    ];
+    var layout = {};
+    specs.forEach(function (spec) {
+      var el = document.querySelector(spec[2]);
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      layout[spec[0]] = {
+        label: spec[1],
+        x: +(r.left / W).toFixed(4),
+        y: +(r.top / H).toFixed(4),
+        w: +(r.width / W).toFixed(4),
+        h: +(r.height / H).toFixed(4)
+      };
+    });
+    return layout;
+  }
+
+  function regionFor(el) {
+    if (!el || !el.closest) return 'Otro';
+    if (el.closest('.topbar')) return 'Barra superior';
+    if (el.closest('.palette')) return 'Categorías';
+    if (el.closest('.assistant')) return 'Asistente';
+    if (el.closest('.minimap')) return 'Minimapa';
+    if (el.closest('.canvas-tools')) return 'Herramientas';
+    if (el.closest('.canvas')) return 'Lienzo';
+    return 'Otro';
+  }
+
+  function elementInfo(el) {
+    if (!el || !el.closest) return { node: null, nodeTitle: null, element: null };
+    var node = el.closest('[data-node]');
+    var nodeId = node ? node.getAttribute('data-node') : null;
+    var titleEl = node ? node.querySelector('.r-title, h3, h4') : null;
+    var nodeTitle = titleEl ? titleEl.textContent.trim().replace(/\s+/g, ' ').slice(0, 90) : null;
+    var control = el.closest('button, a, [role="button"], input, textarea, select');
+    var element = null;
+    if (control) {
+      element = (
+        control.getAttribute('aria-label') ||
+        control.getAttribute('title') ||
+        control.getAttribute('placeholder') ||
+        control.textContent ||
+        ''
+      ).trim().replace(/\s+/g, ' ').slice(0, 90) || null;
+    }
+    return { node: nodeId, nodeTitle: nodeTitle, element: element };
+  }
+
   function beginSession() {
     state.session = {
       id: 'g' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -249,6 +338,9 @@
       duration: 0,
       width: window.innerWidth,
       height: window.innerHeight,
+      question: (document.querySelector('.question') || {}).textContent || null,
+      layout: captureLayout(),
+      view: readView(),
       lastAt: 0,
       points: []
     };
@@ -261,10 +353,22 @@
     if (now - s.lastAt < SAMPLE_MS) return;
     s.lastAt = now;
     if (s.points.length >= MAX_POINTS) return;
+    var W = Math.max(1, window.innerWidth);
+    var H = Math.max(1, window.innerHeight);
+    var target = null;
+    try { target = document.elementFromPoint(x, y); } catch (err) {}
+    var info = elementInfo(target);
     s.points.push({
       x: Math.round(x),
       y: Math.round(y),
-      t: now - s.startedAt
+      nx: +(x / W).toFixed(4),
+      ny: +(y / H).toFixed(4),
+      t: now - s.startedAt,
+      region: regionFor(target),
+      node: info.node,
+      nodeTitle: info.nodeTitle,
+      element: info.element,
+      view: readView()
     });
   }
 
@@ -278,6 +382,8 @@
     }
     s.endedAt = Date.now();
     s.duration = s.endedAt - s.startedAt;
+    s.layoutEnd = captureLayout();
+    s.viewEnd = readView();
     sessions.push(s);
     if (sessions.length > MAX_SESSIONS) sessions = sessions.slice(-MAX_SESSIONS);
     saveSessions();
@@ -321,7 +427,11 @@
     var y = Math.max(0, Math.min(window.innerHeight - 1, data.y));
     state.gazeSeen = true;
     zone.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
-    if (layer.hidden) layer.hidden = false;
+    if (state.bubbleVisible) {
+      if (layer.hidden) layer.hidden = false;
+    } else {
+      layer.hidden = true;
+    }
     recordGazePoint(x, y);
   }
 
@@ -432,6 +542,24 @@
     ];
   }
 
+  function heatMax(points, session, cols, rows) {
+    cols = cols || 16;
+    rows = rows || 10;
+    var counts = new Array(cols * rows).fill(0);
+    points.forEach(function (p) {
+      var W = Math.max(1, session.width || window.innerWidth);
+      var H = Math.max(1, session.height || window.innerHeight);
+      var nx = p.nx != null ? p.nx : (p.x || 0) / W;
+      var ny = p.ny != null ? p.ny : (p.y || 0) / H;
+      var c = Math.max(0, Math.min(cols - 1, Math.floor(nx * cols)));
+      var r = Math.max(0, Math.min(rows - 1, Math.floor(ny * rows)));
+      counts[r * cols + c] += 1;
+    });
+    var sorted = counts.slice().sort(function (a, b) { return a - b; });
+    var p90 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))] || 1;
+    return Math.max(2, Math.round(p90 * 0.8));
+  }
+
   function paintHeatmap(session, canvas, W, H, dpr, darkBg) {
     if (!canvas) return false;
     W = Math.max(1, Math.round(W));
@@ -448,59 +576,38 @@
     }
 
     if (!session || !session.points || session.points.length < 2) return false;
+    if (typeof window.simpleheat !== 'function') {
+      console.warn('[gaze] simpleheat no está disponible; no se puede dibujar el heatmap.');
+      return false;
+    }
 
-    // Densidad en baja resolución para que el mapa sea fluido.
-    var scale = 0.25;
-    var w = Math.max(1, Math.ceil(W * scale));
-    var h = Math.max(1, Math.ceil(H * scale));
-    var density = document.createElement('canvas');
-    density.width = w;
-    density.height = h;
-    var dctx = density.getContext('2d', { willReadFrequently: true });
-    dctx.fillStyle = '#000';
-    dctx.fillRect(0, 0, w, h);
-    dctx.globalCompositeOperation = 'lighter';
-
-    var sx = W / (session.width || W);
-    var sy = H / (session.height || H);
-    var radius = Math.max(12, 62 * scale);
-    session.points.forEach(function (p) {
-      var px = Math.max(0, Math.min(W - 1, p.x * sx)) * scale;
-      var py = Math.max(0, Math.min(H - 1, p.y * sy)) * scale;
-      var g = dctx.createRadialGradient(px, py, 0, px, py, radius);
-      g.addColorStop(0, 'rgba(255,255,255,0.16)');
-      g.addColorStop(0.45, 'rgba(255,255,255,0.08)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      dctx.fillStyle = g;
-      dctx.beginPath();
-      dctx.arc(px, py, radius, 0, Math.PI * 2);
-      dctx.fill();
+    var heatCanvas = document.createElement('canvas');
+    heatCanvas.width = canvas.width;
+    heatCanvas.height = canvas.height;
+    var heat = window.simpleheat(heatCanvas);
+    var radius = Math.max(18, Math.round(50 * (canvas.width / W)));
+    var blur = Math.max(8, Math.round(15 * (canvas.width / W)));
+    var maxHeat = heatMax(session.points, session);
+    // Las coordenadas de simpleheat deben estar en píxeles del canvas de calor.
+    var data = session.points.map(function (p) {
+      return [
+        Math.max(0, Math.min(canvas.width - 1, (p.x / (session.width || W)) * canvas.width)),
+        Math.max(0, Math.min(canvas.height - 1, (p.y / (session.height || H)) * canvas.height)),
+        1
+      ];
     });
-
-    var src = dctx.getImageData(0, 0, w, h).data;
-    var max = 1;
-    for (var i = 0; i < src.length; i += 4) {
-      if (src[i] > max) max = src[i];
-    }
-
-    var heatImage = dctx.createImageData(w, h);
-    for (var j = 0; j < src.length; j += 4) {
-      var v = src[j] / max;
-      if (v < 0.025) continue;
-      var c = heatColor(Math.pow(v, 0.62));
-      heatImage.data[j] = c[0];
-      heatImage.data[j + 1] = c[1];
-      heatImage.data[j + 2] = c[2];
-      heatImage.data[j + 3] = Math.round(c[3] * 255);
-    }
-
-    var colorized = document.createElement('canvas');
-    colorized.width = w;
-    colorized.height = h;
-    colorized.getContext('2d').putImageData(heatImage, 0, 0);
+    heat.data(data).max(maxHeat).radius(radius, blur).gradient({
+      0.10: '#101850',
+      0.30: '#1e50c8',
+      0.50: '#00bedc',
+      0.70: '#00c878',
+      0.85: '#efdc28',
+      0.95: '#ff6a14',
+      1.00: '#ff2808'
+    }).draw(0.04);
 
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(colorized, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(heatCanvas, 0, 0, canvas.width, canvas.height);
     return true;
   }
 
@@ -646,6 +753,12 @@
     else startTracking();
   });
 
+  if (bubbleToggle) {
+    bubbleToggle.addEventListener('click', function () {
+      setBubbleVisible(!state.bubbleVisible);
+    });
+  }
+
   if (cancel) {
     cancel.addEventListener('click', function () {
       stopTracking('Calibración cancelada.');
@@ -670,6 +783,7 @@
   });
 
   setToggle(false, false);
+  updateBubbleButton();
   updateHeatButton();
   refreshServerSessions();
 })();

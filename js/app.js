@@ -1656,5 +1656,9 @@
   renderAll();
   fit(false);
   // API de prueba (no se usa en la interfaz)
-  window.TI.app = { state: function () { return state; }, drop: applyDrop, run: runAction, ask: ask, attach: toggleAttach, fit: fit, addCategory: addCategory };
+  window.TI.app = {
+    state: function () { return state; },
+    view: function () { return { tx: view.tx, ty: view.ty, s: view.s }; },
+    drop: applyDrop, run: runAction, ask: ask, attach: toggleAttach, fit: fit, addCategory: addCategory
+  };
 })();

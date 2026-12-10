@@ -9,7 +9,8 @@
     sessions: [],
     selectedId: null,
     source: 'server',
-    loading: true
+    loading: true,
+    samplesLimit: 100
   };
 
   var el = {
@@ -26,17 +27,25 @@
     json: document.getElementById('json-link'),
     png: document.getElementById('png-link'),
     del: document.getElementById('delete-btn'),
-    heatImg: document.getElementById('heatmap-img'),
     heatCanvas: document.getElementById('heatmap-canvas'),
+    heatFrame: document.getElementById('heatmap-frame'),
     heatSource: document.getElementById('heatmap-source'),
     pathCanvas: document.getElementById('path-canvas'),
     pathFrame: document.querySelector('.path-frame'),
+    timelineCanvas: document.getElementById('timeline-canvas'),
+    regionBars: document.getElementById('region-bars'),
+    elementList: document.getElementById('element-list'),
+    samplesBody: document.getElementById('samples-body'),
+    samplesCount: document.getElementById('samples-count'),
+    samplesMore: document.getElementById('samples-more'),
+    samplesNote: document.getElementById('samples-note'),
     mDuration: document.getElementById('m-duration'),
     mPoints: document.getElementById('m-points'),
     mRate: document.getElementById('m-rate'),
     mZone: document.getElementById('m-zone'),
     mScreen: document.getElementById('m-screen'),
     mModel: document.getElementById('m-model'),
+    mZoom: document.getElementById('m-zoom'),
     fileJson: document.getElementById('file-json'),
     filePng: document.getElementById('file-png'),
     fileId: document.getElementById('file-id'),
@@ -62,6 +71,11 @@
     } catch (err) {
       return new Date(ts).toLocaleString();
     }
+  }
+
+  function formatTime(ms) {
+    var s = Math.max(0, ms || 0) / 1000;
+    return s.toFixed(1).replace('.', ',') + ' s';
   }
 
   function formatDuration(ms) {
@@ -93,28 +107,24 @@
   }
 
   function topZone(session) {
-    var points = session.points || [];
+    var points = sortedPoints(session);
     if (!points.length) return '—';
-    var W = session.width || 1;
-    var H = session.height || 1;
-    var cells = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    points.forEach(function (p) {
-      var c = Math.max(0, Math.min(2, Math.floor((p.x / W) * 3)));
-      var r = Math.max(0, Math.min(2, Math.floor((p.y / H) * 3)));
-      cells[r][c] += 1;
+    var durations = pointDurations(session);
+    var totals = {};
+    var total = 0;
+    points.forEach(function (p, i) {
+      var region = regionForPoint(p, session);
+      var dt = durations[i];
+      totals[region] = (totals[region] || 0) + dt;
+      total += dt;
     });
-    var best = { n: -1, r: 1, c: 1 };
-    for (var r = 0; r < 3; r++) {
-      for (var c = 0; c < 3; c++) {
-        if (cells[r][c] > best.n) best = { n: cells[r][c], r: r, c: c };
-      }
-    }
-    var rows = ['arriba', 'centro', 'abajo'];
-    var cols = ['izquierda', 'centro', 'derecha'];
-    var label = rows[best.r] === 'centro' && cols[best.c] === 'centro'
-      ? 'centro'
-      : rows[best.r] + ' ' + cols[best.c];
-    return label + ' · ' + Math.round((best.n / points.length) * 100) + '%';
+    var best = null;
+    Object.keys(totals).forEach(function (name) {
+      if (!best || totals[name] > best.ms) best = { name: name, ms: totals[name] };
+    });
+    return best && total
+      ? best.name + ' · ' + Math.round((best.ms / total) * 100) + '%'
+      : '—';
   }
 
   function readLocal() {
@@ -252,6 +262,10 @@
       addChip(formatDuration(session.duration));
       addChip(formatNumber(session.points.length) + ' puntos');
       addChip((session.width || '—') + ' × ' + (session.height || '—'));
+      if (session.question) {
+        var q = String(session.question).trim();
+        addChip('Pregunta: ' + (q.length > 72 ? q.slice(0, 72) + '…' : q));
+      }
     }
 
     var jsonPath = 'gaze-sessions/' + session.id + '.json';
@@ -263,6 +277,20 @@
     if (el.png) {
       el.png.href = '/' + pngPath;
       el.png.setAttribute('download', 'wayfinder-mirada-' + session.id + '.png');
+      el.png.hidden = false;
+      fetch('/gaze-sessions/' + encodeURIComponent(session.id) + '.png', { method: 'HEAD' })
+        .then(function (res) {
+          if (state.selectedId !== session.id) return;
+          if (!res.ok) {
+            el.png.hidden = true;
+            if (el.filePng) el.filePng.textContent = 'No disponible';
+          }
+        })
+        .catch(function () {
+          if (state.selectedId !== session.id) return;
+          el.png.hidden = true;
+          if (el.filePng) el.filePng.textContent = 'No disponible';
+        });
     }
     if (el.fileJson) el.fileJson.textContent = jsonPath;
     if (el.filePng) el.filePng.textContent = pngPath;
@@ -274,9 +302,18 @@
     if (el.mZone) el.mZone.textContent = topZone(session);
     if (el.mScreen) el.mScreen.textContent = (session.width || '—') + ' × ' + (session.height || '—');
     if (el.mModel) el.mModel.textContent = modelLabel(session);
+    if (el.mZoom) {
+      el.mZoom.textContent = session.view && session.view.s
+        ? Math.round(session.view.s * 100) + ' %'
+        : '—';
+    }
 
-    renderHeatmap(session);
+    drawInterfaceHeatmap(session);
+    drawRegions(session);
+    drawTimeline(session);
     drawPath(session);
+    state.samplesLimit = 100;
+    renderSamples(session);
   }
 
   function heatColor(t) {
@@ -303,7 +340,92 @@
     ];
   }
 
-  function drawGeneratedHeatmap(canvas, session) {
+  var REGION_ORDER = ['Barra superior', 'Categorías', 'Lienzo', 'Asistente', 'Minimapa', 'Herramientas', 'Otro'];
+  var REGION_COLORS = {
+    'Barra superior': '#8B7CF6',
+    'Categorías': '#4A30BD',
+    'Lienzo': '#2C8C80',
+    'Asistente': '#D9942C',
+    'Minimapa': '#4AA3E0',
+    'Herramientas': '#D65A86',
+    'Otro': '#9894A6'
+  };
+
+  function defaultLayout() {
+    return {
+      topbar: { label: 'Barra superior', x: 0, y: 0, w: 1, h: .078 },
+      palette: { label: 'Categorías', x: 0, y: .078, w: .199, h: .922 },
+      canvas: { label: 'Lienzo', x: .199, y: .078, w: .54, h: .922 },
+      assistant: { label: 'Asistente', x: .739, y: .078, w: .261, h: .922 },
+      minimap: { label: 'Minimapa', x: .675, y: .835, w: .055, h: .14 },
+      tools: { label: 'Herramientas', x: .21, y: .89, w: .28, h: .08 }
+    };
+  }
+
+  function layoutFor(session) {
+    if (session && session.layout && Object.keys(session.layout).length) {
+      return session.layout;
+    }
+    var end = session && session.layoutEnd;
+    if (end && Object.keys(end).length) return end;
+    return defaultLayout();
+  }
+
+  function pointNorm(p, session) {
+    var W = Math.max(1, session.width || 1440);
+    var H = Math.max(1, session.height || 800);
+    return {
+      x: p.nx != null ? p.nx : (p.x || 0) / W,
+      y: p.ny != null ? p.ny : (p.y || 0) / H
+    };
+  }
+
+  function regionForPoint(p, session) {
+    if (p.region) return p.region;
+    var n = pointNorm(p, session);
+    var layout = layoutFor(session);
+    var order = ['topbar', 'palette', 'assistant', 'minimap', 'tools', 'canvas'];
+    for (var i = 0; i < order.length; i++) {
+      var b = layout[order[i]];
+      if (!b) continue;
+      if (n.x >= b.x && n.x <= b.x + b.w && n.y >= b.y && n.y <= b.y + b.h) {
+        return b.label || order[i];
+      }
+    }
+    return 'Otro';
+  }
+
+  function sortedPoints(session) {
+    return (session.points || []).slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
+  }
+
+  function pointDurations(session) {
+    var pts = sortedPoints(session);
+    var total = session.duration || (pts.length ? pts[pts.length - 1].t + 100 : 1);
+    return pts.map(function (p, i) {
+      var next = pts[i + 1];
+      var dt = next ? (next.t - p.t) : Math.max(80, total - p.t);
+      return Math.min(1000, Math.max(20, dt || 100));
+    });
+  }
+
+  function heatMax(points, session, cols, rows) {
+    cols = cols || 16;
+    rows = rows || 10;
+    var counts = new Array(cols * rows).fill(0);
+    points.forEach(function (p) {
+      var n = pointNorm(p, session);
+      var c = Math.max(0, Math.min(cols - 1, Math.floor(n.x * cols)));
+      var r = Math.max(0, Math.min(rows - 1, Math.floor(n.y * rows)));
+      counts[r * cols + c] += 1;
+    });
+    var sorted = counts.slice().sort(function (a, b) { return a - b; });
+    var p90 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))] || 1;
+    return Math.max(2, Math.round(p90 * 0.8));
+  }
+
+  function drawInterfaceHeatmap(session) {
+    var canvas = el.heatCanvas;
     if (!canvas) return;
     var W = Math.max(1, session.width || 1440);
     var H = Math.max(1, session.height || 800);
@@ -311,83 +433,255 @@
     var outH = Math.max(1, Math.round(outW * H / W));
     canvas.width = outW;
     canvas.height = outH;
+    if (el.heatFrame) el.heatFrame.style.aspectRatio = W + ' / ' + H;
     var ctx = canvas.getContext('2d');
     ctx.fillStyle = '#0A0812';
     ctx.fillRect(0, 0, outW, outH);
 
-    if (!session.points || session.points.length < 2) return;
+    var points = sortedPoints(session);
+    if (points.length >= 2 && typeof window.simpleheat === 'function') {
+      var heatCanvas = document.createElement('canvas');
+      heatCanvas.width = outW;
+      heatCanvas.height = outH;
+      var heat = window.simpleheat(heatCanvas);
+      var radius = Math.max(18, Math.round(50 * (outW / W)));
+      var blur = Math.max(8, Math.round(15 * (outW / W)));
+      var maxHeat = heatMax(points, session);
+      var data = points.map(function (p) {
+        var n = pointNorm(p, session);
+        return [n.x * outW, n.y * outH, 1];
+      });
+      heat.data(data).max(maxHeat).radius(radius, blur).gradient({
+        0.10: '#101850',
+        0.30: '#1e50c8',
+        0.50: '#00bedc',
+        0.70: '#00c878',
+        0.85: '#efdc28',
+        0.95: '#ff6a14',
+        1.00: '#ff2808'
+      }).draw(0.04);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(heatCanvas, 0, 0);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.font = '16px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(points.length < 2 ? 'Sin puntos suficientes' : 'Heatmap no disponible', outW / 2, outH / 2);
+    }
 
-    var scale = 0.25;
-    var w = Math.ceil(outW * scale);
-    var h = Math.ceil(outH * scale);
-    var density = document.createElement('canvas');
-    density.width = w;
-    density.height = h;
-    var dctx = density.getContext('2d', { willReadFrequently: true });
-    dctx.fillStyle = '#000';
-    dctx.fillRect(0, 0, w, h);
-    dctx.globalCompositeOperation = 'lighter';
-    var sx = outW / W;
-    var sy = outH / H;
-    var radius = Math.max(12, 62 * scale);
-    session.points.forEach(function (p) {
-      var x = Math.max(0, Math.min(outW - 1, p.x * sx)) * scale;
-      var y = Math.max(0, Math.min(outH - 1, p.y * sy)) * scale;
-      var g = dctx.createRadialGradient(x, y, 0, x, y, radius);
-      g.addColorStop(0, 'rgba(255,255,255,0.16)');
-      g.addColorStop(0.45, 'rgba(255,255,255,0.08)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      dctx.fillStyle = g;
-      dctx.beginPath();
-      dctx.arc(x, y, radius, 0, Math.PI * 2);
-      dctx.fill();
+    var layout = layoutFor(session);
+    var keys = ['topbar', 'palette', 'canvas', 'assistant', 'minimap', 'tools'];
+    keys.forEach(function (key) {
+      var b = layout[key];
+      if (!b) return;
+      var x = b.x * outW;
+      var y = b.y * outH;
+      var bw = b.w * outW;
+      var bh = b.h * outH;
+      ctx.fillStyle = 'rgba(255,255,255,.035)';
+      ctx.fillRect(x, y, bw, bh);
+      ctx.strokeStyle = 'rgba(255,255,255,.24)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, bw, bh);
+      var label = b.label || key;
+      ctx.font = (bw < 180 || bh < 80 ? '600 9px' : '600 11px') + ' Inter, system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.86)';
+      ctx.shadowColor = 'rgba(0,0,0,.8)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(label, x + 8, y + 17);
+      ctx.shadowBlur = 0;
     });
 
-    var src = dctx.getImageData(0, 0, w, h).data;
-    var max = 1;
-    for (var i = 0; i < src.length; i += 4) if (src[i] > max) max = src[i];
-    var heat = dctx.createImageData(w, h);
-    for (var j = 0; j < src.length; j += 4) {
-      var v = src[j] / max;
-      if (v < 0.025) continue;
-      var c = heatColor(Math.pow(v, 0.62));
-      heat.data[j] = c[0];
-      heat.data[j + 1] = c[1];
-      heat.data[j + 2] = c[2];
-      heat.data[j + 3] = Math.round(c[3] * 255);
+    if (el.heatSource) {
+      el.heatSource.textContent = session.layout ? 'Mapa de interfaz' : 'Mapa aproximado';
     }
-    var colorized = document.createElement('canvas');
-    colorized.width = w;
-    colorized.height = h;
-    colorized.getContext('2d').putImageData(heat, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(colorized, 0, 0, outW, outH);
+    if (el.filePng) el.filePng.textContent = 'gaze-sessions/' + session.id + '.png';
   }
 
-  function renderHeatmap(session) {
-    if (!el.heatImg || !el.heatCanvas) return;
-    var pngPath = 'gaze-sessions/' + session.id + '.png';
-    el.heatImg.hidden = false;
-    el.heatCanvas.hidden = true;
-    if (el.heatSource) el.heatSource.textContent = 'PNG guardado';
-    el.heatImg.onload = function () {
-      if (state.selectedId !== session.id) return;
-      el.heatImg.hidden = false;
-      el.heatCanvas.hidden = true;
-      if (el.heatSource) el.heatSource.textContent = 'PNG guardado';
-      if (el.png) el.png.hidden = false;
-      if (el.filePng) el.filePng.textContent = pngPath;
-    };
-    el.heatImg.onerror = function () {
-      if (state.selectedId !== session.id) return;
-      el.heatImg.hidden = true;
-      el.heatCanvas.hidden = false;
-      if (el.heatSource) el.heatSource.textContent = 'Generado desde puntos';
-      if (el.png) el.png.hidden = true;
-      if (el.filePng) el.filePng.textContent = 'No disponible (se genera desde puntos)';
-      drawGeneratedHeatmap(el.heatCanvas, session);
-    };
-    el.heatImg.src = '/gaze-sessions/' + encodeURIComponent(session.id) + '.png?v=' + (session.endedAt || session.startedAt || 1);
+  function drawRegions(session) {
+    if (!el.regionBars) return;
+    var pts = sortedPoints(session);
+    var dts = pointDurations(session);
+    if (!pts.length) {
+      el.regionBars.innerHTML = '<p class="muted-note">Sin puntos para esta sesión.</p>';
+      if (el.elementList) el.elementList.innerHTML = '<li><span class="ename">Sin datos</span></li>';
+      return;
+    }
+    var totals = {};
+    var elements = {};
+    var total = 0;
+    pts.forEach(function (p, i) {
+      var region = regionForPoint(p, session);
+      var dt = dts[i];
+      totals[region] = (totals[region] || 0) + dt;
+      total += dt;
+      var key = p.nodeTitle || p.element || null;
+      if (key) {
+        if (!elements[key]) elements[key] = { ms: 0, region: region };
+        elements[key].ms += dt;
+      }
+    });
+
+    var rows = REGION_ORDER.map(function (name) {
+      return { name: name, ms: totals[name] || 0 };
+    }).filter(function (r) { return r.ms > 0; });
+    rows.sort(function (a, b) { return b.ms - a.ms; });
+    el.regionBars.innerHTML = '';
+    rows.forEach(function (row) {
+      var pct = total ? (row.ms / total) * 100 : 0;
+      var wrap = document.createElement('div');
+      wrap.className = 'region-row';
+      var name = document.createElement('span');
+      name.className = 'region-name';
+      name.textContent = row.name;
+      var track = document.createElement('span');
+      track.className = 'region-track';
+      var fill = document.createElement('i');
+      fill.className = 'region-fill';
+      fill.style.width = Math.max(1, pct) + '%';
+      fill.style.background = REGION_COLORS[row.name] || '#4A30BD';
+      track.appendChild(fill);
+      var value = document.createElement('span');
+      value.className = 'region-value';
+      value.textContent = formatDuration(row.ms) + ' · ' + Math.round(pct) + '%';
+      wrap.appendChild(name);
+      wrap.appendChild(track);
+      wrap.appendChild(value);
+      el.regionBars.appendChild(wrap);
+    });
+
+    if (el.elementList) {
+      el.elementList.innerHTML = '';
+      var entries = Object.keys(elements).map(function (k) {
+        return { name: k, ms: elements[k].ms, region: elements[k].region };
+      }).sort(function (a, b) { return b.ms - a.ms; }).slice(0, 6);
+      if (!entries.length) {
+        el.elementList.innerHTML = '<li><span class="ename">Sin datos semánticos; usa una sesión nueva para registrar elementos.</span></li>';
+      } else {
+        entries.forEach(function (item, i) {
+          var li = document.createElement('li');
+          var rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = String(i + 1);
+          var nameEl = document.createElement('span'); nameEl.className = 'ename'; nameEl.title = item.name; nameEl.textContent = item.name;
+          var time = document.createElement('span'); time.className = 'etime'; time.textContent = formatDuration(item.ms);
+          li.appendChild(rank); li.appendChild(nameEl); li.appendChild(time);
+          el.elementList.appendChild(li);
+        });
+      }
+    }
+  }
+
+  function drawTimeline(session) {
+    var canvas = el.timelineCanvas;
+    if (!canvas) return;
+    var pts = sortedPoints(session);
+    var dts = pointDurations(session);
+    var duration = session.duration || (pts.length ? pts[pts.length - 1].t + 100 : 1);
+    var regions = REGION_ORDER.filter(function (name) {
+      return pts.some(function (p) { return regionForPoint(p, session) === name; });
+    });
+    if (!regions.length) {
+      canvas.width = 1000;
+      canvas.height = 120;
+      var empty = canvas.getContext('2d');
+      empty.fillStyle = '#FCFBFF'; empty.fillRect(0, 0, 1000, 120);
+      empty.fillStyle = '#777287';
+      empty.font = '15px Inter, system-ui, sans-serif';
+      empty.textAlign = 'center';
+      empty.fillText('Sin datos de zonas', 500, 64);
+      return;
+    }
+
+    var labelW = 132;
+    var top = 26;
+    var bottom = 26;
+    var rowH = 30;
+    var W = 1100;
+    var H = top + regions.length * rowH + bottom;
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FCFBFF';
+    ctx.fillRect(0, 0, W, H);
+
+    var chartW = W - labelW - 18;
+    function tx(t) { return labelW + (Math.max(0, Math.min(duration, t)) / duration) * chartW; }
+
+    ctx.strokeStyle = 'rgba(74, 48, 189, .09)';
+    ctx.fillStyle = '#777287';
+    ctx.font = '9px Inter, system-ui, sans-serif';
+    for (var k = 0; k <= 4; k++) {
+      var x = labelW + chartW * k / 4;
+      ctx.beginPath(); ctx.moveTo(x, top - 4); ctx.lineTo(x, H - bottom + 4); ctx.stroke();
+      ctx.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center';
+      ctx.fillText((duration * k / 4000).toFixed(1).replace('.', ',') + ' s', x, H - 8);
+    }
+
+    var intervals = [];
+    var current = null;
+    pts.forEach(function (p, i) {
+      var region = regionForPoint(p, session);
+      var end = p.t + dts[i];
+      if (!current || current.region !== region || p.t - current.end > 800) {
+        if (current) intervals.push(current);
+        current = { region: region, start: p.t, end: end };
+      } else {
+        current.end = end;
+      }
+    });
+    if (current) intervals.push(current);
+
+    regions.forEach(function (region, row) {
+      var y = top + row * rowH;
+      ctx.fillStyle = '#35323F';
+      ctx.font = '600 10px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(region, 4, y + rowH / 2 + 3);
+      ctx.fillStyle = 'rgba(74, 48, 189, .05)';
+      ctx.fillRect(labelW, y + 7, chartW, rowH - 14);
+      intervals.filter(function (it) { return it.region === region; }).forEach(function (it) {
+        var x1 = tx(it.start);
+        var x2 = tx(Math.min(duration, it.end));
+        ctx.fillStyle = REGION_COLORS[region] || '#4A30BD';
+        ctx.globalAlpha = .82;
+        ctx.fillRect(x1, y + 7, Math.max(2, x2 - x1), rowH - 14);
+        ctx.globalAlpha = 1;
+      });
+    });
+  }
+
+  function renderSamples(session) {
+    if (!el.samplesBody) return;
+    var points = sortedPoints(session);
+    var n = points.length;
+    if (el.samplesCount) el.samplesCount.textContent = n + (n === 1 ? ' muestra' : ' muestras');
+    el.samplesBody.innerHTML = '';
+    if (!n) {
+      var empty = document.createElement('tr');
+      var td = document.createElement('td');
+      td.colSpan = 5;
+      td.textContent = 'Sin puntos registrados.';
+      empty.appendChild(td);
+      el.samplesBody.appendChild(empty);
+      if (el.samplesMore) el.samplesMore.hidden = true;
+      if (el.samplesNote) el.samplesNote.textContent = '';
+      return;
+    }
+
+    var limit = Math.min(n, state.samplesLimit || 100);
+    var frag = document.createDocumentFragment();
+    points.slice(0, limit).forEach(function (p) {
+      var tr = document.createElement('tr');
+      var tdT = document.createElement('td'); tdT.textContent = formatTime(p.t);
+      var tdR = document.createElement('td'); tdR.textContent = regionForPoint(p, session);
+      var tdE = document.createElement('td'); tdE.textContent = p.nodeTitle || p.element || '—'; tdE.title = tdE.textContent;
+      var tdX = document.createElement('td'); tdX.textContent = Math.round(p.x);
+      var tdY = document.createElement('td'); tdY.textContent = Math.round(p.y);
+      tr.appendChild(tdT); tr.appendChild(tdR); tr.appendChild(tdE); tr.appendChild(tdX); tr.appendChild(tdY);
+      frag.appendChild(tr);
+    });
+    el.samplesBody.appendChild(frag);
+    if (el.samplesMore) el.samplesMore.hidden = limit >= n;
+    if (el.samplesNote) el.samplesNote.textContent = 'Mostrando ' + limit + ' de ' + n + ' muestras.';
   }
 
   function drawPath(session) {
@@ -416,7 +710,7 @@
       ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(outW - pad, y); ctx.stroke();
     }
 
-    var points = session.points || [];
+    var points = sortedPoints(session);
     if (points.length < 2) {
       ctx.fillStyle = '#777287';
       ctx.font = '16px Inter, system-ui, sans-serif';
@@ -520,6 +814,14 @@
     });
   }
   if (el.del) el.del.addEventListener('click', deleteSelected);
+  if (el.samplesMore) {
+    el.samplesMore.addEventListener('click', function () {
+      var session = state.sessions.filter(function (s) { return s.id === state.selectedId; })[0];
+      if (!session) return;
+      state.samplesLimit = (state.samplesLimit || 100) + 100;
+      renderSamples(session);
+    });
+  }
 
   window.addEventListener('popstate', function () {
     var id = new URLSearchParams(window.location.search).get('id');

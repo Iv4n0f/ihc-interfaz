@@ -66,14 +66,13 @@
         <section class="card heatmap-card" aria-labelledby="heatmap-title">
           <div class="card-head">
             <div>
-              <h3 id="heatmap-title">Mapa de calor</h3>
-              <p>Zonas con más tiempo de mirada.</p>
+              <h3 id="heatmap-title">Mapa de calor sobre la interfaz</h3>
+              <p>Zonas de la interfaz con más tiempo de mirada.</p>
             </div>
-            <span class="pill" id="heatmap-source">PNG guardado</span>
+            <span class="pill" id="heatmap-source">Mapa de interfaz</span>
           </div>
           <div class="heatmap-frame" id="heatmap-frame">
-            <img id="heatmap-img" alt="Mapa de calor de la sesión seleccionada">
-            <canvas id="heatmap-canvas" hidden aria-label="Mapa de calor generado desde los puntos"></canvas>
+            <canvas id="heatmap-canvas" aria-label="Mapa de calor relativo a la interfaz de la sesión"></canvas>
           </div>
           <div class="legend">
             <span class="legend-title">Atención visual</span>
@@ -94,6 +93,7 @@
               <div class="metric"><span>Zona más observada</span><strong id="m-zone">—</strong></div>
               <div class="metric"><span>Pantalla</span><strong id="m-screen">—</strong></div>
               <div class="metric"><span>Modelo</span><strong id="m-model">—</strong></div>
+              <div class="metric"><span>Zoom inicial</span><strong id="m-zoom">—</strong></div>
             </div>
           </section>
 
@@ -109,6 +109,32 @@
         </aside>
       </div>
 
+      <div class="analysis-grid">
+        <section class="card regions-card" aria-labelledby="regions-title">
+          <div class="card-head">
+            <div>
+              <h3 id="regions-title">Zonas de la interfaz</h3>
+              <p>Tiempo de mirada por zona y elementos más vistos.</p>
+            </div>
+          </div>
+          <div class="region-bars" id="region-bars"></div>
+          <div class="card-subhead">Elementos más vistos</div>
+          <ul class="element-list" id="element-list"></ul>
+        </section>
+
+        <section class="card timeline-card" aria-labelledby="timeline-title">
+          <div class="card-head">
+            <div>
+              <h3 id="timeline-title">Cronología por zona</h3>
+              <p>Qué parte de la interfaz miró y en qué momento.</p>
+            </div>
+          </div>
+          <div class="timeline-frame">
+            <canvas id="timeline-canvas" aria-label="Línea de tiempo de las zonas de mirada"></canvas>
+          </div>
+        </section>
+      </div>
+
       <section class="card path-card" aria-labelledby="path-title">
         <div class="card-head">
           <div>
@@ -118,6 +144,28 @@
         </div>
         <div class="path-frame">
           <canvas id="path-canvas" aria-label="Recorrido de los puntos de mirada"></canvas>
+        </div>
+      </section>
+
+      <section class="card samples-card" aria-labelledby="samples-title">
+        <div class="card-head">
+          <div>
+            <h3 id="samples-title">Muestras registradas</h3>
+            <p>Tiempo, zona de la interfaz, elemento y coordenadas.</p>
+          </div>
+          <span class="pill" id="samples-count">—</span>
+        </div>
+        <div class="samples-wrap">
+          <table class="samples-table">
+            <thead>
+              <tr><th>Tiempo</th><th>Zona</th><th>Elemento</th><th>X</th><th>Y</th></tr>
+            </thead>
+            <tbody id="samples-body"></tbody>
+          </table>
+        </div>
+        <div class="samples-foot">
+          <button type="button" class="btn" id="samples-more">Ver más</button>
+          <span id="samples-note"></span>
         </div>
       </section>
     </section>
@@ -132,6 +180,7 @@
   </main>
 
   <div class="toast" id="toast" hidden role="status"></div>
+  <script src="js/vendor/simpleheat.js"></script>
   <script src="js/visor.js"></script>
 </body>
 </html>
