@@ -12,7 +12,8 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
   '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.binarypb': 'application/octet-stream',
-  '.tflite': 'application/octet-stream', '.map': 'application/json; charset=utf-8'
+  '.tflite': 'application/octet-stream', '.map': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'
 };
 
 fs.mkdirSync(SESSION_DIR, { recursive: true });
@@ -80,8 +81,16 @@ async function saveSession(payload) {
   if (!id) throw new Error('Identificador inválido');
 
   const stored = Object.assign({}, session, { id });
-  const jsonFile = path.join(SESSION_DIR, id + '.json');
-  await fs.promises.writeFile(jsonFile, JSON.stringify(stored, null, 2), 'utf8');
+
+  // Limpia capturas anteriores de la misma sesión.
+  try {
+    const existing = await fs.promises.readdir(SESSION_DIR);
+    for (const file of existing) {
+      if (file.startsWith(id + '-snap-')) {
+        await fs.promises.unlink(path.join(SESSION_DIR, file)).catch(() => {});
+      }
+    }
+  } catch (err) {}
 
   let pngFile = null;
   const heatmap = payload.heatmap;
@@ -96,10 +105,34 @@ async function saveSession(payload) {
     }
   }
 
+  // Capturas reales de la página durante la sesión.
+  const snapshots = Array.isArray(session.snapshots) ? session.snapshots : [];
+  const snapshotMeta = [];
+  for (let i = 0; i < snapshots.length && i < 100; i++) {
+    const snap = snapshots[i];
+    if (!snap || typeof snap.image !== 'string') continue;
+    const match = snap.image.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
+    if (!match) continue;
+    const ext = match[1] === 'png' ? 'png' : (match[1] === 'webp' ? 'webp' : 'jpg');
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length) continue;
+    const file = id + '-snap-' + String(i).padStart(3, '0') + '.' + ext;
+    await fs.promises.writeFile(path.join(SESSION_DIR, file), buffer);
+    snapshotMeta.push({
+      t: Number(snap.t) || 0,
+      file: 'gaze-sessions/' + file
+    });
+  }
+  stored.snapshots = snapshotMeta;
+
+  const jsonFile = path.join(SESSION_DIR, id + '.json');
+  await fs.promises.writeFile(jsonFile, JSON.stringify(stored, null, 2), 'utf8');
+
   return {
     id,
     json: path.relative(ROOT, jsonFile).replace(/\\/g, '/'),
-    png: pngFile ? path.relative(ROOT, pngFile).replace(/\\/g, '/') : null
+    png: pngFile ? path.relative(ROOT, pngFile).replace(/\\/g, '/') : null,
+    snapshots: snapshotMeta.length
   };
 }
 
@@ -113,6 +146,14 @@ async function deleteSession(id) {
       if (err.code !== 'ENOENT') throw err;
     }
   }
+  try {
+    const files = await fs.promises.readdir(SESSION_DIR);
+    for (const file of files) {
+      if (file.startsWith(safe + '-snap-')) {
+        await fs.promises.unlink(path.join(SESSION_DIR, file)).catch(() => {});
+      }
+    }
+  } catch (err) {}
   return safe;
 }
 

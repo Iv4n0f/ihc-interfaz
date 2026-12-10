@@ -40,6 +40,7 @@
   var MAX_POINTS = 6000;
   var MIN_SESSION_POINTS = 12;
   var SAMPLE_MS = 100;
+  var MAX_SNAPSHOTS = 80;
 
   var state = {
     on: false,
@@ -52,7 +53,12 @@
     gazeHide: null,
     toastTimer: null,
     session: null,
-    bubbleVisible: true
+    bubbleVisible: true,
+    snapshots: [],
+    snapshotBusy: false,
+    lastSnapshotAt: 0,
+    snapshotInterval: null,
+    snapshotTimer: null
   };
 
   var sessions = loadSessions();
@@ -329,6 +335,64 @@
     return { node: nodeId, nodeTitle: nodeTitle, element: element };
   }
 
+  function captureSnapshot(force) {
+    if (!state.on || state.calibrating || !state.session) return;
+    if (state.snapshotBusy) return;
+    if (typeof window.html2canvas !== 'function') return;
+    if (typeof document.hidden !== 'undefined' && document.hidden) return;
+    var now = Date.now();
+    if (!force && now - state.lastSnapshotAt < 1200) return;
+    if (state.snapshots.length >= MAX_SNAPSHOTS) return;
+    var app = document.querySelector('.app');
+    if (!app) return;
+    state.snapshotBusy = true;
+    state.lastSnapshotAt = now;
+    var t = now - state.session.startedAt;
+    window.html2canvas(app, {
+      backgroundColor: '#F4F3F7',
+      scale: 0.55,
+      logging: false,
+      useCORS: true
+    }).then(function (canvas) {
+      if (!state.on || !state.session) return;
+      var image;
+      try { image = canvas.toDataURL('image/jpeg', 0.62); } catch (err) { return; }
+      state.snapshots.push({ t: t, image: image });
+      if (state.snapshots.length > MAX_SNAPSHOTS) state.snapshots.shift();
+    }).catch(function (err) {
+      console.warn('[gaze] No se pudo capturar el estado de la página', err);
+    }).finally(function () {
+      state.snapshotBusy = false;
+    });
+  }
+
+  function scheduleSnapshot(delay) {
+    if (!state.on || state.calibrating) return;
+    if (state.snapshotTimer) clearTimeout(state.snapshotTimer);
+    state.snapshotTimer = setTimeout(function () {
+      state.snapshotTimer = null;
+      captureSnapshot(true);
+    }, delay || 600);
+  }
+
+  function startSnapshotLoop() {
+    if (state.snapshotInterval) clearInterval(state.snapshotInterval);
+    state.snapshotInterval = setInterval(function () {
+      captureSnapshot(false);
+    }, 6000);
+  }
+
+  function stopSnapshotLoop() {
+    if (state.snapshotInterval) {
+      clearInterval(state.snapshotInterval);
+      state.snapshotInterval = null;
+    }
+    if (state.snapshotTimer) {
+      clearTimeout(state.snapshotTimer);
+      state.snapshotTimer = null;
+    }
+  }
+
   function beginSession() {
     state.session = {
       id: 'g' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -344,6 +408,10 @@
       lastAt: 0,
       points: []
     };
+    state.snapshots = [];
+    state.lastSnapshotAt = 0;
+    startSnapshotLoop();
+    scheduleSnapshot(800);
   }
 
   function recordGazePoint(x, y) {
@@ -373,6 +441,7 @@
   }
 
   function endSession(silent) {
+    stopSnapshotLoop();
     var s = state.session;
     state.session = null;
     if (!s) return false;
@@ -384,7 +453,14 @@
     s.duration = s.endedAt - s.startedAt;
     s.layoutEnd = captureLayout();
     s.viewEnd = readView();
-    sessions.push(s);
+    s.snapshots = state.snapshots.slice();
+
+    // En localStorage no se guardan las imágenes: solo sus tiempos.
+    var localSession = Object.assign({}, s);
+    localSession.snapshots = (s.snapshots || []).map(function (snap) {
+      return { t: snap.t };
+    });
+    sessions.push(localSession);
     if (sessions.length > MAX_SESSIONS) sessions = sessions.slice(-MAX_SESSIONS);
     saveSessions();
     updateHeatButton();
@@ -758,6 +834,12 @@
       setBubbleVisible(!state.bubbleVisible);
     });
   }
+
+  ['click', 'keydown', 'change', 'drop'].forEach(function (type) {
+    document.addEventListener(type, function () {
+      if (state.on && !state.calibrating) scheduleSnapshot(650);
+    }, true);
+  });
 
   if (cancel) {
     cancel.addEventListener('click', function () {

@@ -10,7 +10,8 @@
     selectedId: null,
     source: 'server',
     loading: true,
-    samplesLimit: 100
+    samplesLimit: 100,
+    playback: null
   };
 
   var el = {
@@ -30,6 +31,20 @@
     heatCanvas: document.getElementById('heatmap-canvas'),
     heatFrame: document.getElementById('heatmap-frame'),
     heatSource: document.getElementById('heatmap-source'),
+    heatmapCard: document.getElementById('heatmap-card'),
+    playbackCard: document.getElementById('playback-card'),
+    playbackFrame: document.getElementById('playback-frame'),
+    snapshotImg: document.getElementById('snapshot-img'),
+    snapshotHeat: document.getElementById('snapshot-heat'),
+    snapshotGaze: document.getElementById('snapshot-gaze'),
+    snapshotEmpty: document.getElementById('snapshot-empty'),
+    playBtn: document.getElementById('play-btn'),
+    timeSlider: document.getElementById('time-slider'),
+    playbackTime: document.getElementById('playback-time'),
+    playbackZone: document.getElementById('playback-zone'),
+    playbackState: document.getElementById('playback-state'),
+    timelineFrame: document.getElementById('timeline-frame'),
+    timelinePlayhead: document.getElementById('timeline-playhead'),
     pathCanvas: document.getElementById('path-canvas'),
     pathFrame: document.querySelector('.path-frame'),
     timelineCanvas: document.getElementById('timeline-canvas'),
@@ -252,6 +267,239 @@
     el.chips.appendChild(span);
   }
 
+  function stopPlayback() {
+    var pb = state.playback;
+    if (pb && pb.raf) cancelAnimationFrame(pb.raf);
+    if (pb) {
+      pb.playing = false;
+      pb.raf = null;
+    }
+    if (el.playBtn) el.playBtn.textContent = 'Reproducir';
+    if (el.playbackState) {
+      el.playbackState.textContent = 'Pausa';
+      el.playbackState.dataset.playing = 'false';
+    }
+  }
+
+  function pointAt(session, t) {
+    var pts = sortedPoints(session);
+    if (!pts.length) return null;
+    var lo = 0, hi = pts.length - 1, idx = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if ((pts[mid].t || 0) <= t) { idx = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    if (idx < 0) idx = 0;
+    var p = pts[idx];
+    var next = pts[idx + 1];
+    var n = pointNorm(p, session);
+    var nx = n.x, ny = n.y;
+    if (next && (next.t || 0) > (p.t || 0) && t > p.t) {
+      var k = Math.max(0, Math.min(1, (t - p.t) / ((next.t || 0) - (p.t || 0))));
+      var n2 = pointNorm(next, session);
+      nx += (n2.x - nx) * k;
+      ny += (n2.y - ny) * k;
+    }
+    return { point: p, nx: nx, ny: ny };
+  }
+
+  function setupPlayback(session, hasSnapshots) {
+    state.playback = {
+      session: session,
+      duration: Math.max(1, session.duration || 1),
+      snapshots: (session.snapshots || []).filter(function (s) { return s && s.file; }).sort(function (a, b) { return (a.t || 0) - (b.t || 0); }),
+      time: 0,
+      playing: false,
+      raf: null,
+      lastTs: 0,
+      currentSnap: null
+    };
+    if (!el.playbackCard) return;
+    if (!hasSnapshots) {
+      el.playbackCard.hidden = true;
+      if (el.timelinePlayhead) el.timelinePlayhead.hidden = true;
+      return;
+    }
+    el.playbackCard.hidden = false;
+    if (el.playbackFrame) {
+      el.playbackFrame.style.aspectRatio = (session.width || 1440) + ' / ' + (session.height || 800);
+    }
+    if (el.timeSlider) {
+      el.timeSlider.max = String(Math.round(state.playback.duration));
+      el.timeSlider.value = '0';
+    }
+    if (el.snapshotImg) {
+      el.snapshotImg.removeAttribute('src');
+      el.snapshotImg.onload = function () {
+        var pb = state.playback;
+        if (!pb || !pb.currentSnap) return;
+        if (el.snapshotImg.getAttribute('src') !== '/' + pb.currentSnap.file) return;
+        if (el.snapshotEmpty) el.snapshotEmpty.hidden = true;
+        drawSnapshotHeat(pb.session, pb.currentSnap);
+      };
+      el.snapshotImg.onerror = function () {
+        if (el.snapshotEmpty) el.snapshotEmpty.hidden = false;
+        if (el.snapshotGaze) el.snapshotGaze.hidden = true;
+      };
+    }
+    if (el.snapshotHeat) {
+      var hc = el.snapshotHeat.getContext('2d');
+      hc.clearRect(0, 0, el.snapshotHeat.width, el.snapshotHeat.height);
+    }
+    if (el.snapshotGaze) el.snapshotGaze.hidden = true;
+    if (el.snapshotEmpty) el.snapshotEmpty.hidden = true;
+    if (el.playbackState) {
+      el.playbackState.textContent = 'Pausa';
+      el.playbackState.dataset.playing = 'false';
+    }
+    if (el.playBtn) el.playBtn.textContent = 'Reproducir';
+    updatePlayback(0);
+  }
+
+  function updatePlayhead() {
+    var pb = state.playback;
+    if (!el.timelinePlayhead) return;
+    if (!pb || !pb.snapshots.length) {
+      el.timelinePlayhead.hidden = true;
+      return;
+    }
+    var chartStart = 132 / 1100;
+    var chartEnd = (1100 - 18) / 1100;
+    var ratio = Math.max(0, Math.min(1, pb.time / pb.duration));
+    el.timelinePlayhead.hidden = false;
+    el.timelinePlayhead.style.left = ((chartStart + (chartEnd - chartStart) * ratio) * 100) + '%';
+  }
+
+  function drawSnapshotHeat(session, snap) {
+    var canvas = el.snapshotHeat;
+    var img = el.snapshotImg;
+    if (!canvas || !img || !snap || !img.naturalWidth || typeof window.simpleheat !== 'function') return;
+    var W = Math.max(1, session.width || img.naturalWidth);
+    var H = Math.max(1, session.height || img.naturalHeight);
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    var ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    var pb = state.playback;
+    var snaps = pb ? pb.snapshots : [];
+    var idx = snaps.indexOf(snap);
+    var start = snap.t || 0;
+    var end = idx >= 0 && snaps[idx + 1] ? snaps[idx + 1].t : (session.duration || start + 1);
+    var pts = sortedPoints(session).filter(function (p) { return p.t >= start && p.t < end; });
+    if (pts.length < 3) {
+      pts = sortedPoints(session).filter(function (p) {
+        return Math.abs((p.t || 0) - start) <= 2000;
+      });
+    }
+    if (pts.length < 2) return;
+
+    var heatCanvas = document.createElement('canvas');
+    heatCanvas.width = canvas.width;
+    heatCanvas.height = canvas.height;
+    var heat = window.simpleheat(heatCanvas);
+    var radius = Math.max(18, Math.round(50 * (canvas.width / W)));
+    var blur = Math.max(8, Math.round(15 * (canvas.width / W)));
+    var data = pts.map(function (p) {
+      var n = pointNorm(p, session);
+      return [n.x * canvas.width, n.y * canvas.height, 1];
+    });
+    heat.data(data).max(heatMax(pts, session)).radius(radius, blur).gradient({
+      0.10: '#101850',
+      0.30: '#1e50c8',
+      0.50: '#00bedc',
+      0.70: '#00c878',
+      0.85: '#efdc28',
+      0.95: '#ff6a14',
+      1.00: '#ff2808'
+    }).draw(0.04);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(heatCanvas, 0, 0);
+  }
+
+  function updatePlayback(t) {
+    var pb = state.playback;
+    if (!pb) return;
+    var duration = pb.duration;
+    t = Math.max(0, Math.min(duration, t || 0));
+    pb.time = t;
+    if (el.timeSlider) el.timeSlider.value = String(Math.round(t));
+    if (el.playbackTime) el.playbackTime.textContent = formatTime(t);
+
+    var at = pointAt(pb.session, t);
+    if (at && el.snapshotGaze) {
+      el.snapshotGaze.hidden = false;
+      el.snapshotGaze.style.left = (at.nx * 100) + '%';
+      el.snapshotGaze.style.top = (at.ny * 100) + '%';
+      if (el.playbackZone) {
+        var p = at.point;
+        var label = regionForPoint(p, pb.session);
+        if (p.element || p.nodeTitle) label += ' · ' + (p.element || p.nodeTitle);
+        el.playbackZone.textContent = label;
+        el.playbackZone.title = label;
+      }
+    } else {
+      if (el.snapshotGaze) el.snapshotGaze.hidden = true;
+      if (el.playbackZone) el.playbackZone.textContent = '—';
+    }
+
+    if (!pb.snapshots.length) return;
+    var snap = pb.snapshots[0];
+    for (var i = 0; i < pb.snapshots.length; i++) {
+      if ((pb.snapshots[i].t || 0) <= t) snap = pb.snapshots[i];
+      else break;
+    }
+    if (pb.currentSnap !== snap) {
+      pb.currentSnap = snap;
+      if (el.snapshotImg) {
+        el.snapshotImg.src = '/' + snap.file;
+      }
+      if (el.snapshotEmpty) el.snapshotEmpty.hidden = true;
+    }
+    updatePlayhead();
+  }
+
+  function startPlayback() {
+    var pb = state.playback;
+    if (!pb) return;
+    if (pb.time >= pb.duration) {
+      pb.time = 0;
+      updatePlayback(0);
+    }
+    pb.playing = true;
+    pb.lastTs = performance.now();
+    if (el.playBtn) el.playBtn.textContent = 'Pausar';
+    if (el.playbackState) {
+      el.playbackState.textContent = 'Reproduciendo';
+      el.playbackState.dataset.playing = 'true';
+    }
+    function tick(now) {
+      var cur = state.playback;
+      if (!cur || !cur.playing) return;
+      var dt = now - cur.lastTs;
+      cur.lastTs = now;
+      cur.time += dt * 4;
+      if (cur.time >= cur.duration) {
+        cur.time = cur.duration;
+        updatePlayback(cur.time);
+        stopPlayback();
+        return;
+      }
+      updatePlayback(cur.time);
+      cur.raf = requestAnimationFrame(tick);
+    }
+    pb.raf = requestAnimationFrame(tick);
+  }
+
+  function togglePlayback() {
+    var pb = state.playback;
+    if (!pb) return;
+    if (pb.playing) stopPlayback();
+    else startPlayback();
+  }
+
+
   function renderDetail(session) {
     var date = formatDate(session.startedAt);
     if (el.title) el.title.textContent = date;
@@ -308,7 +556,15 @@
         : '—';
     }
 
-    drawInterfaceHeatmap(session);
+    stopPlayback();
+    var hasSnapshots = !!(session.snapshots && session.snapshots.length && session.snapshots[0].file);
+    setupPlayback(session, hasSnapshots);
+    if (hasSnapshots) {
+      if (el.heatmapCard) el.heatmapCard.hidden = true;
+    } else {
+      if (el.heatmapCard) el.heatmapCard.hidden = false;
+      drawInterfaceHeatmap(session);
+    }
     drawRegions(session);
     drawTimeline(session);
     drawPath(session);
@@ -753,7 +1009,9 @@
   }
 
   function showEmpty() {
+    stopPlayback();
     state.selectedId = null;
+    if (el.playbackCard) el.playbackCard.hidden = true;
     var title = document.getElementById('empty-title');
     var copy = document.getElementById('empty-copy');
     if (title) {
@@ -814,6 +1072,29 @@
     });
   }
   if (el.del) el.del.addEventListener('click', deleteSelected);
+  if (el.playBtn) el.playBtn.addEventListener('click', togglePlayback);
+  if (el.timeSlider) {
+    el.timeSlider.addEventListener('input', function () {
+      stopPlayback();
+      updatePlayback(Number(el.timeSlider.value));
+    });
+  }
+  if (el.timelineFrame) {
+    el.timelineFrame.addEventListener('pointerdown', function (event) {
+      var pb = state.playback;
+      if (!pb || !pb.snapshots.length) return;
+      var rect = el.timelineFrame.getBoundingClientRect();
+      var pct = (event.clientX - rect.left) / rect.width;
+      var chartStart = 132 / 1100;
+      var chartEnd = (1100 - 18) / 1100;
+      var k = (pct - chartStart) / (chartEnd - chartStart);
+      if (k < 0 || k > 1) return;
+      stopPlayback();
+      var t = k * pb.duration;
+      if (el.timeSlider) el.timeSlider.value = String(Math.round(t));
+      updatePlayback(t);
+    });
+  }
   if (el.samplesMore) {
     el.samplesMore.addEventListener('click', function () {
       var session = state.sessions.filter(function (s) { return s.id === state.selectedId; })[0];

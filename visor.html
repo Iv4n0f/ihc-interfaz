@@ -62,8 +62,34 @@
 
       <div class="chips" id="detail-chips"></div>
 
+      <section class="card playback-card" id="playback-card" hidden aria-labelledby="playback-title">
+        <div class="card-head">
+          <div>
+            <h3 id="playback-title">Reproducción de la sesión</h3>
+            <p>Captura real de la interfaz y posición de la mirada en el momento seleccionado.</p>
+          </div>
+          <span class="pill" id="playback-state">Pausa</span>
+        </div>
+        <div class="playback-frame" id="playback-frame">
+          <img id="snapshot-img" alt="Captura real de la interfaz en el momento seleccionado">
+          <canvas id="snapshot-heat" aria-hidden="true"></canvas>
+          <div class="snapshot-gaze" id="snapshot-gaze" hidden></div>
+          <div class="snapshot-empty" id="snapshot-empty" hidden>Sin captura real para este momento.</div>
+        </div>
+        <div class="playback-controls">
+          <button type="button" class="btn btn-primary" id="play-btn">Reproducir</button>
+          <input type="range" id="time-slider" min="0" max="1000" step="10" value="0" aria-label="Tiempo de la sesión">
+          <span class="playback-time" id="playback-time">0,0 s</span>
+          <span class="playback-zone" id="playback-zone">—</span>
+        </div>
+        <div class="playback-legend">
+          <span><i class="gaze-legend-dot"></i> Mirada en el instante</span>
+          <span><i class="heat-legend-dot"></i> Calor de la ventana actual</span>
+        </div>
+      </section>
+
       <div class="detail-grid">
-        <section class="card heatmap-card" aria-labelledby="heatmap-title">
+        <section class="card heatmap-card" id="heatmap-card" aria-labelledby="heatmap-title">
           <div class="card-head">
             <div>
               <h3 id="heatmap-title">Mapa de calor sobre la interfaz</h3>
@@ -129,8 +155,9 @@
               <p>Qué parte de la interfaz miró y en qué momento.</p>
             </div>
           </div>
-          <div class="timeline-frame">
+          <div class="timeline-frame" id="timeline-frame">
             <canvas id="timeline-canvas" aria-label="Línea de tiempo de las zonas de mirada"></canvas>
+            <div class="timeline-playhead" id="timeline-playhead" hidden aria-hidden="true"></div>
           </div>
         </section>
       </div>
