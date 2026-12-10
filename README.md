@@ -19,7 +19,7 @@ Para detenerlo, cierra la ventana negra (o Ctrl+C).
 5. Con 2 o más papers adjuntos, usa **Comparar**.
 6. ⓘ explica cómo se obtuvo cada rama; «Añadir categoría» crea una propia (máx. 8 en total).
 7. Abajo a la izquierda: deshacer, rehacer y ajustar el diagrama. Abajo a la derecha: minimapa.
-8. **Seguimiento ocular (opcional):** pasa el cursor por el icono de ojo de la barra superior. Al activarlo se pide permiso de cámara, aparece una calibración de 35 puntos (5 columnas × 7 filas, cerca de los bordes) y, al terminar, un círculo muestra la zona de mirada. Requiere abrir el proyecto con `localhost` y permitir la cámara. El procesamiento es local: el vídeo no se envía a ningún servidor. Para mejor precisión vertical: cámara a la altura de los ojos, luz de frente, sin reflejos, cabeza recta y mover solo los ojos. Si usas lentes, evita que la pantalla o una lámpara se refleje en los cristales.
+8. **Seguimiento ocular (opcional):** pasa el cursor por el icono de ojo de la barra superior. Usa **MediaPipe Face Mesh + una regresión ridge propia** entrenada con tu calibración. Al activarlo se pide permiso de cámara, aparece una calibración de 35 puntos (5 columnas × 7 filas, cerca de los bordes) y, al terminar, un círculo muestra la zona de mirada. Requiere abrir el proyecto con `localhost` y permitir la cámara. El procesamiento es local: el vídeo no se envía a ningún servidor. Para mejor precisión vertical: cámara a la altura de los ojos, luz de frente, sin reflejos, cabeza recta y mover solo los ojos. Si usas lentes, evita que la pantalla o una lámpara se refleje en los cristales.
 9. **Sesiones y mapa de calor:** al desactivar el seguimiento se guarda la sesión con sus puntos y duración. El icono de mapa de calor abre el heatmap de cada sesión; permite elegir la sesión, descargar sus puntos en JSON y borrarla. Con `node server.js`, cada sesión se guarda además en `gaze-sessions/` como `<id>.json` (puntos y tiempos) y `<id>.png` (heatmap). Con `python -m http.server` el heatmap queda solo en `localStorage`, porque no existe la API de guardado.
 
 El botón ↻ de la barra superior reinicia la demostración.
@@ -34,7 +34,8 @@ No hay llamadas reales a una IA ni a Semantic Scholar.
 - `index.html` · `css/styles.css`
 - `js/data.js` papers y categorías · `js/answers.js` respuestas simuladas
 - `js/blocks.js` texto enriquecido (tablas, gráficos, diagramas) · `js/app.js` lienzo y asistente
-- `js/eyetracking.js` seguimiento ocular, calibración, sesiones y heatmap · `js/vendor/webgazer.js` WebGazer local
-- `mediapipe/face_mesh` recursos locales del rastreador facial
+- `js/eyetracking.js` MediaPipe Face Mesh, regresión ridge, calibración, sesiones y heatmap
+- `mediapipe/face_mesh` recursos locales de MediaPipe
+- `js/vendor/webgazer.js` copia histórica de WebGazer; ya no se carga
 - `gaze-sessions/` sesiones guardadas: `<id>.json` con puntos/tiempos y `<id>.png` con el heatmap
 - `server.js` servidor local sin dependencias y API de sesiones
