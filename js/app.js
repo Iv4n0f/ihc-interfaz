@@ -712,7 +712,8 @@
       if (maxY > minY) paths += '<path class="edge" d="M' + tx + ' ' + minY + 'V' + maxY + '"/>';
       list.forEach(function (n, i) { var c = pos[n.id]; paths += '<path class="edge" d="M' + tx + ' ' + ys[i] + 'H' + (c.x - 2) + '"/>' + arrow(c.x, ys[i]); });
       var c0 = cat(list[0].catId);
-      labels += '<span class="edge-label" style="transform:translate(' + (px + 10) + 'px,' + (py - 11) + 'px)">' + esc(c0 ? c0.name : '') + '</span>';
+      var labelY = Math.min.apply(null, ys) - 11;
+      labels += '<span class="edge-label" style="transform:translate(' + (px + 10) + 'px,' + labelY + 'px)">' + esc(c0 ? c0.name : '') + '</span>';
     });
     // respuestas y comparativas
     state.nodes.forEach(function (n) {
