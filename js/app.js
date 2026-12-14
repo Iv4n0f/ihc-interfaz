@@ -16,7 +16,8 @@
   var ui = {
     addOpen: false, addError: null, addDraft: '', status: null, toast: null, drag: null, pulse: null,
     created: null, catLoading: {}, popover: null, pendingAdd: null, dialogConfirm: null,
-    popTrigger: null, shakeCompare: null, hintTimer: null, trayOpen: false, openCat: null
+    popTrigger: null, shakeCompare: null, hintTimer: null, trayOpen: false, openCat: null,
+    misalignNode: null, focusAfterRender: null
   };
   var pos = {}; // posiciones calculadas por el layout: id → {x,y,w,h,depth}
 
@@ -327,7 +328,7 @@
         : n.paperIds.filter(function (id) { return id !== n.pendingChange.paperId; }).map(function (id) { return TI.paperById[id].short; });
       var keepText = 'Se conservan criterios y citas de: ' + esc(keepList.join(', '));
 
-      popupHTML = '<div class="misalign-popup" role="alertdialog" aria-label="Confirmación de actualización">' +
+      popupHTML = '<div class="misalign-popup" role="alertdialog" tabindex="-1" data-misalign-node="' + n.id + '" aria-label="Confirmación de actualización">' +
         '<div class="mp-head"><span class="mp-ic">' + icon('alert', 16) + '</span><strong>Desalineación en fuentes vinculadas</strong></div>' +
         '<p class="mp-desc">' + descText + '</p>' +
         '<p class="mp-keep">' + keepText + '</p>' +
@@ -412,6 +413,51 @@
       '</ol></div>';
   }
 
+  function focusMisalignPopup() {
+    var popup = el.world.querySelector('.misalign-popup');
+    if (!popup) {
+      ui.misalignNode = null;
+      return;
+    }
+    var nodeId = popup.getAttribute('data-misalign-node');
+    if (!nodeId || ui.misalignNode === nodeId) return;
+    ui.misalignNode = nodeId;
+    popup.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cancelCompareUpdate(nodeId);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      var buttons = popup.querySelectorAll('button:not(:disabled)');
+      if (!buttons.length) return;
+      var first = buttons[0], last = buttons[buttons.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === popup)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    setTimeout(function () {
+      var live = el.world.querySelector('.misalign-popup[data-misalign-node="' + nodeId + '"]');
+      if (!live) return;
+      live.focus({ preventScroll: true });
+      ensureVisible(nodeId);
+    }, 0);
+  }
+
+  function restoreFocusAfterRender() {
+    var target = ui.focusAfterRender;
+    if (!target) return;
+    ui.focusAfterRender = null;
+    var article = el.world.querySelector('[data-node="' + target.nodeId + '"]');
+    if (!article) return;
+    var control = article.querySelector(target.selector);
+    if (control) control.focus({ preventScroll: true });
+  }
+
   /* ---------- Layout ---------- */
   function renderCanvas() {
     var showGhost = state.nodes.length === 1;
@@ -427,6 +473,10 @@
     layout(showGhost);
     drawEdges(showGhost);
     renderMinimap();
+    requestAnimationFrame(function () {
+      restoreFocusAfterRender();
+      focusMisalignPopup();
+    });
     if (ui.pulse && Date.now() < ui.pulse.until) {
       var pe = el.world.querySelector('[data-node="' + ui.pulse.id + '"]');
       if (pe) pe.classList.add('pulse');
@@ -496,9 +546,20 @@
       while ((b = hit(x, y, w, h))) { y = b.y + b.h + 16; if (y - y0 > maxShift) return null; }
       return y;
     }
+    function ensureCol(c) {
+      while (colX.length <= c + 1) colX.push(colX[colX.length - 1] + 320 + GAP_X);
+    }
     state.nodes.forEach(function (n) {
       if (isTree(n)) return;
       var p = pos[n.id], pid = layoutParent(n), pp = pos[pid], d = depthOf(pid) + 1;
+      if (n.manual && isFinite(n.manual.x) && isFinite(n.manual.y)) {
+        p.x = n.manual.x;
+        p.y = n.manual.y;
+        p.mode = 'manual';
+        p.parent = pid;
+        boxes.push(p);
+        return;
+      }
       var desired = pp.y + anchorOffset(n, els[pid]) - ANCHOR_Y, x, y, mode = 'side';
       if (n.type === 'compare') {
         var maxD = 0;
@@ -511,9 +572,6 @@
           if (pld > maxD) maxD = pld;
         }
         d = Math.max(d, maxD + 1);
-        while (colX.length <= d + 1) {
-          colX.push(colX[colX.length - 1] + 320 + GAP_X);
-        }
         var ys = [];
         (n.links || []).forEach(function (l) {
           var ap = pos[l.nodeId] || pos[findNodeForPaper(l.paperId)] || pos['root'];
@@ -525,25 +583,114 @@
         if (ys.length) {
           desired = Math.max(0, ys.reduce(function (a, b) { return a + b; }, 0) / ys.length - 80);
         }
-        x = colX[d];
-        y = fitAt(x, desired, p.w, p.h, Infinity);
+        var comparePlaced = null;
+        for (var ci = 0; ci < 4; ci++) {
+          var cd = d + ci;
+          ensureCol(cd);
+          var cy = fitAt(colX[cd], desired, p.w, p.h, Infinity);
+          if (cy != null) { comparePlaced = { x: colX[cd], y: cy }; break; }
+        }
+        x = comparePlaced ? comparePlaced.x : colX[d];
+        y = comparePlaced ? comparePlaced.y : fitAt(x, desired, p.w, p.h, Infinity);
         mode = 'side';
-      } else if ((y = fitAt(colX[d], desired, p.w, p.h, 220)) != null) x = colX[d];
-      else {
-        // debajo del nodo, sin pisar el tronco de sus ramas
-        var allowed = pp.w + GAP_X - 84, e = els[n.id];
-        if (p.w > allowed) { e.style.width = allowed + 'px'; p.w = allowed; p.h = e.offsetHeight; }
-        if ((y = fitAt(pp.x + 36, pp.y + pp.h + 20, p.w, p.h, 600)) != null) { x = pp.x + 36; mode = 'below'; }
-        else {
-          e.style.width = ''; p.w = e.offsetWidth; p.h = e.offsetHeight;
-          if ((y = fitAt(colX[d + 1], desired, p.w, p.h, 220)) != null) x = colX[d + 1];
-          else { x = colX[d]; y = fitAt(x, desired, p.w, p.h, Infinity); }
+      } else {
+        // Preferir columnas horizontales antes que apilar debajo del padre.
+        var placed = null;
+        for (var ai = 0; ai < 3; ai++) {
+          var ad = d + ai;
+          ensureCol(ad);
+          var ay = fitAt(colX[ad], desired, p.w, p.h, 260);
+          if (ay != null) { placed = { x: colX[ad], y: ay }; break; }
+        }
+        if (placed) {
+          x = placed.x;
+          y = placed.y;
+        } else {
+          // debajo del nodo, sin pisar el tronco de sus ramas
+          var allowed = pp.w + GAP_X - 84, e = els[n.id];
+          if (p.w > allowed) { e.style.width = allowed + 'px'; p.w = allowed; p.h = e.offsetHeight; }
+          if ((y = fitAt(pp.x + 36, pp.y + pp.h + 20, p.w, p.h, 600)) != null) { x = pp.x + 36; mode = 'below'; }
+          else {
+            e.style.width = ''; p.w = e.offsetWidth; p.h = e.offsetHeight;
+            if ((y = fitAt(colX[d + 2], desired, p.w, p.h, 260)) != null) x = colX[d + 2];
+            else { x = colX[d]; y = fitAt(x, desired, p.w, p.h, Infinity); }
+          }
         }
       }
       p.x = x; p.y = y; p.mode = mode; p.parent = pid;
       boxes.push(p);
     });
     state.nodes.forEach(function (n) { var p = pos[n.id]; els[n.id].style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)'; });
+  }
+
+  function isMovableNode(n) {
+    return !!n && (n.type === 'answer' || n.type === 'question' || n.type === 'compare');
+  }
+
+  function beginNodeDrag(event, header, n) {
+    var article = header.closest('.node');
+    var p = pos[n.id];
+    if (!article || !p) return;
+    if (event.button != null && event.button !== 0) return;
+    event.preventDefault();
+    var startX = event.clientX, startY = event.clientY, px = p.x, py = p.y;
+    var started = false, raf = null;
+    article.classList.add('is-dragging');
+    document.body.classList.add('node-dragging');
+
+    function ensureUndo() {
+      if (started) return;
+      started = true;
+      pushUndo();
+    }
+    function onMove(ev) {
+      var dx = (ev.clientX - startX) / view.s;
+      var dy = (ev.clientY - startY) / view.s;
+      if (!started && Math.abs(dx) + Math.abs(dy) < 3) return;
+      ensureUndo();
+      n.manual = { x: Math.round(px + dx), y: Math.round(py + dy) };
+      p.x = n.manual.x;
+      p.y = n.manual.y;
+      article.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        drawEdges(false);
+        renderMinimap();
+      });
+    }
+    function cleanup() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      article.classList.remove('is-dragging');
+      document.body.classList.remove('node-dragging');
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
+      if (started) {
+        save();
+        renderCanvas();
+      }
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  }
+
+  function resetNodeLayout() {
+    var changed = false;
+    state.nodes.forEach(function (n) {
+      if (n.manual) { delete n.manual; changed = true; }
+    });
+    if (!changed) {
+      showToast('La distribución ya es automática', false);
+      return;
+    }
+    pushUndo();
+    save();
+    renderAll();
+    fit(true);
+    announce('Distribución automática restablecida.');
+    showToast('Distribución automática restablecida', false);
   }
 
   function drawEdges(showGhost) {
@@ -1053,6 +1200,7 @@
     n.misaligned = false;
     n.pendingChange = null;
     n.pendingLink = null;
+    ui.focusAfterRender = { nodeId: nodeId, selector: '[data-act="compare-add-paper-btn"]' };
     save();
     renderLight();
     showToast('Síntesis actualizada exitosamente', true);
@@ -1077,6 +1225,7 @@
     n.misaligned = false;
     n.pendingChange = null;
     n.pendingLink = null;
+    ui.focusAfterRender = { nodeId: nodeId, selector: '[data-act="compare-add-paper-btn"]' };
     save();
     renderCanvas();
     renderAssistant();
@@ -1234,6 +1383,7 @@
         '<li><strong>Añade una categoría.</strong> Arrástrala al lienzo o púlsala en la barra izquierda y elige la ruta. Cada opción abre una rama con los papers que la cumplen.</li>' +
         '<li><strong>Lee la evidencia.</strong> El número de cada opción indica cuántos papers la tienen. Una rama con 0 papers es un posible vacío de conocimiento.</li>' +
         '<li><strong>Adjunta papers.</strong> Marca la casilla ☐ para llevarlos al asistente. Puedes adjuntar varios y compararlos.</li>' +
+        '<li><strong>Organiza respuestas.</strong> Arrastra una respuesta o comparativa desde su cabecera. Los papers y las ramas no se mueven. Usa el botón de distribución automática para restablecer.</li>' +
         '<li><strong>Pregunta o sintetiza.</strong> Usa la acción principal del asistente o escribe una pregunta. Cada respuesta queda como un nodo conectado a su fuente.</li>' +
         '<li><strong>Seguimiento ocular (opcional).</strong> Pasa el cursor por el icono de ojo de la barra superior. Permite la cámara y calibra con 20 puntos; el círculo muestra la zona de mirada. Al desactivar se guarda la sesión y puedes ver su mapa de calor.</li>' +
       '</ol>' +
@@ -1470,6 +1620,15 @@
 
   /* ---------- Pan y zoom ---------- */
   var panning = null;
+  el.world.addEventListener('pointerdown', function (e) {
+    var head = e.target.closest('.a-head');
+    if (!head || e.target.closest('button, a, input, textarea, select')) return;
+    var article = head.closest('.node');
+    if (!article) return;
+    var n = node(article.getAttribute('data-node'));
+    if (isMovableNode(n)) beginNodeDrag(e, head, n);
+  });
+
   el.canvas.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
     if (e.target.closest('.node, .ghost, button, a, input, textarea, .minimap, .canvas-tools, .drop-tip, .toast')) return;
@@ -1544,6 +1703,7 @@
       case 'undo': undo(); el.toast.hidden = true; break;
       case 'redo': redo(); break;
       case 'fit': fit(true); break;
+      case 'layout-reset': resetNodeLayout(); break;
       case 'reset': openResetDialog(); break;
       case 'help': openHelp(); break;
       case 'search-info': openPopover(t, searchInfo()); break;

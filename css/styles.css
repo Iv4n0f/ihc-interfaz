@@ -1446,3 +1446,13 @@ kbd {
 @media (max-width: 720px) {
   .gaze-task-wrap { display: none !important; }
 }
+
+/* Nodos de respuesta/comparación: arrastre manual */
+.node-ans .a-head { cursor: grab; touch-action: none; user-select: none; }
+.node-ans.is-dragging .a-head { cursor: grabbing; }
+body.node-dragging { user-select: none; cursor: grabbing; }
+body.node-dragging * { cursor: grabbing !important; }
+
+/* Foco visible del aviso de divergencia */
+.misalign-popup:focus { outline: 3px solid var(--primary); outline-offset: 3px; }
+.misalign-popup:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }

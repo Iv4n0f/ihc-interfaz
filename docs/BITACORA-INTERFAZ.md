@@ -4,13 +4,15 @@ Esta bitácora registra los cambios de interfaz en orden de implementación. No 
 
 ## 1. Nodos movibles y organización manual del lienzo
 
-**Estado:** mejora planificada.
+**Estado:** implementado.
 
 **Punto de partida:** en las dos sesiones de prueba guardadas, el lienzo calcula automáticamente la posición de categorías, respuestas y comparativas. El usuario puede desplazar la vista y hacer zoom, pero no puede mover un nodo ni corregir solapamientos. En ninguna de las dos sesiones existe movimiento manual de nodos porque esa capacidad todavía no está disponible. Las respuestas y comparativas tienden a crecer en vertical y a competir por el mismo espacio a la derecha de las ramas.
 
-**Cambio:** permitir arrastrar únicamente los nodos creados a partir de papers: respuestas individuales, respuestas a preguntas y comparativas. Los nodos de papers y las ramas de categorías permanecen estáticos y siguen el layout automático. Al mover un nodo se actualizan sus conexiones, su posición en el minimapa y el encuadre. Se añade una acción para restablecer la distribución automática.
+**Cambio implementado:** se pueden arrastrar únicamente los nodos creados a partir de papers: respuestas individuales, respuestas a preguntas y comparativas. Los nodos de papers, la raíz y las ramas de categorías permanecen estáticos y siguen el layout automático. Al mover un nodo se actualizan sus conexiones, su posición en el minimapa y el encuadre. La posición manual se conserva en el estado de la sesión.
 
-Además, la posición por defecto de los nodos no-paper debe mejorar: distribuirse en más columnas horizontales y apilarse menos verticalmente, aprovechando el ancho del lienzo y evitando tapar los nodos de papers.
+Además, la posición por defecto de los nodos no-paper se mejoró: el layout prueba varias columnas horizontales antes de apilar debajo del padre, aprovecha más el ancho del lienzo y reduce el crecimiento vertical.
+
+Se añadió una acción en la barra del lienzo para **restablecer la distribución automática**, que elimina todas las posiciones manuales.
 
 **Criterio de aceptación:**
 - solo se pueden arrastrar respuestas, respuestas a preguntas y comparativas;
@@ -23,15 +25,15 @@ Además, la posición por defecto de los nodos no-paper debe mejorar: distribuir
 
 **Relación con las tareas HTA:** no crea una tarea nueva. Es una operación de la interfaz que se registra dentro de IT-0 y puede ocurrir mientras se exploran, consultan o comparan papers.
 
-**Mejora respecto a las sesiones de prueba:** las sesiones actuales muestran un layout impuesto por la aplicación. Con nodos movibles, el usuario puede organizar la evidencia según su propio criterio y el análisis puede distinguir esa organización de la generada automáticamente.
+**Mejora respecto a las sesiones de prueba:** las sesiones anteriores muestran un layout impuesto por la aplicación. Con nodos movibles, el usuario puede organizar la evidencia según su propio criterio. El nuevo layout automático también usa mejor el espacio horizontal.
 
 ## 2. Enfoque del popup de divergencia
 
-**Estado:** mejora planificada.
+**Estado:** implementado.
 
 **Punto de partida:** cuando se añade o quita un paper de una comparativa, aparece el aviso de desalineación dentro del nodo comparativo. El aviso se muestra cerca del nodo afectado, pero el foco del teclado permanece en el control anterior. En una de las sesiones de prueba se quitaron papers de la comparativa y se disparó este aviso sin que el popup recibiera el foco.
 
-**Cambio:** al aparecer el popup de divergencia, mover el foco al propio aviso, anunciarlo como `alertdialog` y dejar el foco dentro de sus acciones. Al confirmar, deshacer o cancelar, devolver el foco al control que originó el cambio.
+**Cambio implementado:** al aparecer el popup de divergencia, el foco se mueve al propio aviso, anunciado como `alertdialog`. El aviso admite Tab y Shift+Tab entre sus acciones, Escape para deshacer y devuelve el foco al puerto de la comparativa al cerrar.
 
 **Criterio de aceptación:**
 - el popup recibe el foco al aparecer;
@@ -43,3 +45,17 @@ Además, la posición por defecto de los nodos no-paper debe mejorar: distribuir
 **Relación con las tareas HTA:** no crea una tarea nueva. Mejora la variante **IT-2.2 · Comparación**, porque el usuario puede resolver la divergencia sin perder el contexto de la comparativa.
 
 **Mejora respecto a las sesiones de prueba:** las sesiones muestran que el aviso aparece, pero no queda claro dónde está el foco ni cómo continuar con teclado. El cambio convierte ese aviso en una interrupción accesible y controlable.
+
+## Tabla de evidencias
+
+Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz después de los cambios.
+
+| Evidencia | Captura |
+|---|---|
+| **Sesión 01.** Layout automático y nodo comparativo con fuentes vinculadas. Punto de partida para mover nodos no-paper. | ![Sesión 01](bitacora/00-sesion-01-layout.png) |
+| **Sesión 02.** Layout automático sin comparativa. Segunda línea base de las sesiones de prueba. | ![Sesión 02](bitacora/02-sesion-02-layout.png) |
+| **Sesión 01.** Estado de divergencia: «Kim 2024 · Por quitar». Evidencia de la necesidad de enfocar el aviso. | ![Divergencia en Sesión 01](bitacora/01-sesion-01-divergencia.png) |
+| **Después.** Comparativa movida manualmente; el nodo no-paper conserva su posición y sus conexiones. | ![Nodo movido](bitacora/03-app-nodo-movido.png) |
+| **Después.** Popup de divergencia con foco visible y acciones accesibles. | ![Popup enfocado](bitacora/04-app-popup-foco.png) |
+
+Las capturas de Sesión 01 corresponden a dos estados distintos: uno de layout general y otro del aviso de divergencia.

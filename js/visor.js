@@ -90,6 +90,8 @@
     preloadToken: 0,
     stageFrames: new Map(),
     lastStageFrame: null,
+    stageWindowStart: -1,
+    stageWindowEnd: -1,
     timeline: null,
     persistTimer: null
   };
@@ -347,6 +349,8 @@
     state.heatCache = new Map();
     state.stageFrames = new Map();
     state.lastStageFrame = null;
+    state.stageWindowStart = -1;
+    state.stageWindowEnd = -1;
     if (el.stagePool) el.stagePool.innerHTML = '';
     state.samplesLimit = 100;
     if (el.intervalStateOnly) el.intervalStateOnly.checked = true;
@@ -725,7 +729,7 @@
     renderActionList();
     setupTimeline();
     drawStateStrip();
-    buildStagePool(state.session);
+    buildStagePool(state.session, state.baseIndex);
     refreshAnalysis();
     preloadViews();
   }
@@ -1173,23 +1177,36 @@
     return frame;
   }
 
-  function buildStagePool(session) {
+  function buildStagePool(session, centerIndex) {
     if (!el.stagePool || !session) return;
+    var total = session.snapshots.length;
+    if (!total) return;
+    var center = Math.max(0, Math.min(total - 1, centerIndex || 0));
+    var start = Math.max(0, center - 8);
+    var end = Math.min(total - 1, center + 8);
+    if (state.stageWindowStart === start && state.stageWindowEnd === end && state.stageFrames.size) return;
+    state.stageWindowStart = start;
+    state.stageWindowEnd = end;
     el.stagePool.innerHTML = '';
     state.stageFrames = new Map();
     state.lastStageFrame = null;
-    session.snapshots.forEach(function (snap) {
+    for (var i = start; i <= end; i++) {
+      var snap = session.snapshots[i];
       var url = snapHTML(snap);
-      if (!url || state.stageFrames.has(url)) return;
-      createStageFrame(url, snap);
-    });
+      if (url) createStageFrame(url, snap);
+    }
     el.stagePool.hidden = false;
   }
 
   function showStageFrame(snap) {
     var url = snapHTML(snap);
     if (!url) return false;
-    var frame = state.stageFrames.get(url) || createStageFrame(url, snap);
+    var index = snap._index != null ? snap._index : snapshotIndexAt(snap.t);
+    if (!state.stageFrames.has(url) ||
+        index < state.stageWindowStart || index > state.stageWindowEnd) {
+      buildStagePool(state.session, index);
+    }
+    var frame = state.stageFrames.get(url);
     if (!frame) return false;
     if (state.lastStageFrame && state.lastStageFrame !== frame) {
       state.lastStageFrame.classList.add('is-pool-hidden');

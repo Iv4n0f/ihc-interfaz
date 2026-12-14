@@ -1,0 +1,82 @@
+#set page(
+  paper: "a4",
+  margin: (x: 2.1cm, y: 2.1cm),
+  numbering: "1",
+)
+#set text(font: "New Computer Modern", size: 10pt, lang: "es")
+#set par(justify: true, leading: 0.65em, spacing: 0.85em)
+#set heading(numbering: none)
+#show heading: it => {
+  v(0.8em, weak: true)
+  set text(fill: rgb("#2F1B7A"))
+  if it.level == 1 { set text(size: 19pt); block(it) }
+  else if it.level == 2 { set text(size: 14pt); block(it) }
+  else { set text(size: 11.5pt, style: "italic"); block(it) }
+  v(0.15em, weak: true)
+}
+#show strong: set text(fill: rgb("#2F1B7A"))
+#set table(inset: 5pt, stroke: 0.45pt + luma(185), fill: (_, y) => if y == 0 { luma(232) })
+#show image: set image(fit: "contain")
+
+= Bitácora de cambios de interfaz
+
+Esta bitácora registra los cambios de interfaz en orden de implementación. No usa fechas ni marcas de tiempo.
+
+== 1. Nodos movibles y organización manual del lienzo
+
+*Estado:* implementado.
+
+*Punto de partida:* en las dos sesiones de prueba guardadas, el lienzo calcula automáticamente la posición de categorías, respuestas y comparativas. El usuario puede desplazar la vista y hacer zoom, pero no puede mover un nodo ni corregir solapamientos. Las respuestas y comparativas tienden a crecer en vertical y a competir por el mismo espacio a la derecha de las ramas.
+
+*Cambio implementado:* se pueden arrastrar únicamente los nodos creados a partir de papers: respuestas individuales, respuestas a preguntas y comparativas. Los nodos de papers, la raíz y las ramas de categorías permanecen estáticos. Al mover un nodo se actualizan sus conexiones, su posición en el minimapa y el encuadre. La posición manual se conserva en el estado de la sesión.
+
+La posición por defecto de los nodos no-paper también mejora: el layout prueba varias columnas horizontales antes de apilar debajo del padre y aprovecha más el ancho del lienzo. Se añadió una acción visible para *restablecer la distribución automática*.
+
+*Criterio de aceptación:*
+- solo se pueden arrastrar respuestas, respuestas a preguntas y comparativas;
+- los papers, la raíz y las ramas de categorías no se mueven manualmente;
+- el usuario puede arrastrar un nodo sin desplazar todo el lienzo;
+- la posición se conserva y las conexiones siguen al nodo;
+- existen posiciones horizontales antes de apilar en vertical;
+- existe una acción para volver al layout automático.
+
+*Relación con las tareas HTA:* no crea una tarea nueva. Es una operación de IT-0.
+
+== 2. Enfoque del popup de divergencia
+
+*Estado:* implementado.
+
+*Punto de partida:* cuando se añade o quita un paper de una comparativa, aparece el aviso de desalineación dentro del nodo comparativo. El aviso se muestra cerca del nodo, pero el foco del teclado permanece en el control anterior. En una de las sesiones de prueba se quitaron papers de la comparativa y se disparó este aviso sin que el popup recibiera el foco.
+
+*Cambio implementado:* al aparecer el popup, el foco se mueve al propio aviso, anunciado como `alertdialog`. El aviso permite Tab y Shift+Tab entre sus acciones, Escape para deshacer y devuelve el foco al puerto de la comparativa al cerrar.
+
+*Criterio de aceptación:*
+- el popup recibe el foco al aparecer;
+- se recorre con Tab y se activa con teclado;
+- Escape deshace o cierra sin cambiar la comparativa;
+- el foco vuelve al control de origen al cerrar;
+- el aviso se anuncia a lectores de pantalla.
+
+*Relación con las tareas HTA:* no crea una tarea nueva. Mejora IT-2.2 · Comparación.
+
+#pagebreak()
+
+== Tabla de evidencias
+
+Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz después de los cambios.
+
+#table(
+  columns: (0.85fr, 1.55fr),
+  align: (left + top, center + top),
+  table.header([*Evidencia*], [*Captura*]),
+  [*Sesión 01.* Layout automático y nodo comparativo con fuentes vinculadas. Punto de partida para mover nodos no-paper.],
+  [#image("bitacora/00-sesion-01-layout.png", width: 100%)],
+  [*Sesión 02.* Layout automático sin comparativa. Segunda línea base de las sesiones de prueba.],
+  [#image("bitacora/02-sesion-02-layout.png", width: 100%)],
+  [*Sesión 01.* Estado de divergencia: «Kim 2024 · Por quitar». Evidencia de la necesidad de enfocar el aviso.],
+  [#image("bitacora/01-sesion-01-divergencia.png", width: 100%)],
+  [*Después.* Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.],
+  [#image("bitacora/03-app-nodo-movido.png", width: 100%)],
+  [*Después.* Popup de divergencia con foco visible y acciones accesibles.],
+  [#image("bitacora/04-app-popup-foco.png", width: 100%)],
+)
