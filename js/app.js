@@ -141,7 +141,8 @@
     attach: $('#as-attach'), actions: $('#as-actions'), status: $('#as-status'), pills: $('#as-pills'), form: $('#as-form'), input: $('#as-input'),
     send: $('#as-send'), mm: $('#minimap-map'), mmView: $('#minimap-view'), tooltip: $('#drop-tip'), toast: $('#toast'), pop: $('#popover'),
     undo: $('#btn-undo'), redo: $('#btn-redo'), asCount: $('#as-count'), asScope: $('#as-scope'), asSugg: $('#as-sugg-wrap'),
-    dialog: $('#dialog'), scrim: $('#scrim'), announcer: $('#announcer'), zoomPct: $('#zoom-pct'), coach: $('#empty-coach')
+    dialog: $('#dialog'), scrim: $('#scrim'), announcer: $('#announcer'), zoomPct: $('#zoom-pct'), coach: $('#empty-coach'),
+    misalign: $('#misalign-popup'), misalignScrim: $('#misalign-scrim')
   };
 
   /* ---------- Render: barra superior ---------- */
@@ -314,30 +315,6 @@
     var r = answerData(n);
     var cls = 'node node-ans node-compare expanded wide' + (n.misaligned ? ' is-misaligned' : '') + (n.loading ? ' loading' : '');
 
-    // Popup in situ justo encima del nodo afectado si hay desalineación
-    var popupHTML = '';
-    if (n.misaligned && n.pendingChange) {
-      var isAdd = n.pendingChange.type === 'add';
-      var pTarget = TI.paperById[n.pendingChange.paperId];
-      var pName = pTarget ? pTarget.short : 'este paper';
-      var descText = isAdd
-        ? 'Añadiste ' + esc(pName) + ' a esta comparativa. La síntesis actual está desactualizada.'
-        : 'Retiraste ' + esc(pName) + ' de esta comparativa. La síntesis actual está desactualizada.';
-      var keepList = isAdd
-        ? n.paperIds.map(function (id) { return TI.paperById[id].short; })
-        : n.paperIds.filter(function (id) { return id !== n.pendingChange.paperId; }).map(function (id) { return TI.paperById[id].short; });
-      var keepText = 'Se conservan criterios y citas de: ' + esc(keepList.join(', '));
-
-      popupHTML = '<div class="misalign-popup" role="alertdialog" tabindex="-1" data-misalign-node="' + n.id + '" aria-label="Confirmación de actualización">' +
-        '<div class="mp-head"><span class="mp-ic">' + icon('alert', 16) + '</span><strong>Desalineación en fuentes vinculadas</strong></div>' +
-        '<p class="mp-desc">' + descText + '</p>' +
-        '<p class="mp-keep">' + keepText + '</p>' +
-        '<div class="mp-actions">' +
-          '<button type="button" class="btn-text sm" data-act="compare-cancel" data-node="' + n.id + '">Deshacer</button>' +
-          '<button type="button" class="btn-primary sm" data-act="compare-confirm" data-node="' + n.id + '">Actualizar síntesis</button>' +
-        '</div>' +
-      '</div>';
-    }
 
     // Cabecera del nodo comparativo
     var head = '<header class="a-head"><span class="a-ic">' + icon(r.icon, 16) + '</span>' +
@@ -377,7 +354,7 @@
     }
     var foot = n.loading ? '' : '<footer class="a-src">' + icon('info', 13) + '<span>Fuente: ' + esc(r.source) + '</span></footer>';
 
-    return '<article class="' + cls + '" data-node="' + n.id + '">' + popupHTML + portHTML + head + chipsHTML + body + foot + '</article>';
+    return '<article class="' + cls + '" data-node="' + n.id + '">' + portHTML + head + chipsHTML + body + foot + '</article>';
   }
 
   function ansHTML(n) {
@@ -413,38 +390,63 @@
       '</ol></div>';
   }
 
-  function focusMisalignPopup() {
-    var popup = el.world.querySelector('.misalign-popup');
-    if (!popup) {
+  function misalignInfo(n) {
+    if (!n || !n.misaligned || !n.pendingChange) return null;
+    var isAdd = n.pendingChange.type === 'add';
+    var pTarget = TI.paperById[n.pendingChange.paperId];
+    var pName = pTarget ? pTarget.short : 'este paper';
+    var descText = isAdd
+      ? 'Añadiste ' + esc(pName) + ' a esta comparativa. La síntesis actual está desactualizada.'
+      : 'Retiraste ' + esc(pName) + ' de esta comparativa. La síntesis actual está desactualizada.';
+    var keepList = isAdd
+      ? n.paperIds.map(function (id) { return TI.paperById[id].short; })
+      : n.paperIds.filter(function (id) { return id !== n.pendingChange.paperId; }).map(function (id) { return TI.paperById[id].short; });
+    return { descText: descText, keepText: 'Se conservan criterios y citas de: ' + esc(keepList.join(', ')), nodeId: n.id };
+  }
+
+  function syncMisalignDialog() {
+    var n = state.nodes.filter(function (x) { return x.type === 'compare' && x.misaligned && x.pendingChange; })[0];
+    if (!el.misalign || !el.misalignScrim) return;
+    if (!n) {
+      el.misalign.hidden = true;
+      el.misalignScrim.hidden = true;
       ui.misalignNode = null;
       return;
     }
-    var nodeId = popup.getAttribute('data-misalign-node');
-    if (!nodeId || ui.misalignNode === nodeId) return;
-    ui.misalignNode = nodeId;
-    popup.addEventListener('keydown', function (event) {
+    if (ui.misalignNode === n.id && !el.misalign.hidden) return;
+    var info = misalignInfo(n);
+    if (!info) return;
+    ui.misalignNode = n.id;
+    el.misalign.innerHTML = '<div class="mp-head"><span class="mp-ic">' + icon('alert', 16) + '</span><strong>Desalineación en fuentes vinculadas</strong></div>' +
+      '<p class="mp-desc">' + info.descText + '</p>' +
+      '<p class="mp-keep">' + info.keepText + '</p>' +
+      '<div class="mp-actions">' +
+        '<button type="button" class="btn-text sm" data-act="compare-cancel" data-node="' + n.id + '">Deshacer</button>' +
+        '<button type="button" class="btn-primary sm" data-act="compare-confirm" data-node="' + n.id + '">Actualizar síntesis</button>' +
+      '</div>';
+    el.misalign.hidden = false;
+    el.misalignScrim.hidden = false;
+    el.misalign.onkeydown = function (event) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        cancelCompareUpdate(nodeId);
+        cancelCompareUpdate(ui.misalignNode);
         return;
       }
       if (event.key !== 'Tab') return;
-      var buttons = popup.querySelectorAll('button:not(:disabled)');
+      var buttons = el.misalign.querySelectorAll('button:not(:disabled)');
       if (!buttons.length) return;
       var first = buttons[0], last = buttons[buttons.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === popup)) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === el.misalign)) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault();
         first.focus();
       }
-    });
+    };
     setTimeout(function () {
-      var live = el.world.querySelector('.misalign-popup[data-misalign-node="' + nodeId + '"]');
-      if (!live) return;
-      live.focus({ preventScroll: true });
-      ensureVisible(nodeId);
+      if (!el.misalign || el.misalign.hidden) return;
+      el.misalign.focus({ preventScroll: true });
     }, 0);
   }
 
@@ -457,6 +459,7 @@
     var control = article.querySelector(target.selector);
     if (control) control.focus({ preventScroll: true });
   }
+
 
   /* ---------- Layout ---------- */
   function renderCanvas() {
@@ -474,8 +477,8 @@
     drawEdges(showGhost);
     renderMinimap();
     requestAnimationFrame(function () {
+      syncMisalignDialog();
       restoreFocusAfterRender();
-      focusMisalignPopup();
     });
     if (ui.pulse && Date.now() < ui.pulse.until) {
       var pe = el.world.querySelector('[data-node="' + ui.pulse.id + '"]');

@@ -48,9 +48,10 @@ La posición por defecto de los nodos no-paper también mejora: el layout prueba
 
 *Punto de partida:* cuando se añade o quita un paper de una comparativa, aparece el aviso de desalineación dentro del nodo comparativo. El aviso se muestra cerca del nodo, pero el foco del teclado permanece en el control anterior. En una de las sesiones de prueba se quitaron papers de la comparativa y se disparó este aviso sin que el popup recibiera el foco.
 
-*Cambio implementado:* al aparecer el popup, el foco se mueve al propio aviso, anunciado como `alertdialog`. El aviso permite Tab y Shift+Tab entre sus acciones, Escape para deshacer y devuelve el foco al puerto de la comparativa al cerrar.
+*Cambio implementado:* al aparecer, el popup se muestra centrado en la pantalla sobre un scrim, recibe el foco y se anuncia como `alertdialog`. El aviso permite Tab y Shift+Tab entre sus acciones, Escape para deshacer y devuelve el foco al puerto de la comparativa al cerrar.
 
 *Criterio de aceptación:*
+- el popup aparece centrado en la pantalla;
 - el popup recibe el foco al aparecer;
 - se recorre con Tab y se activa con teclado;
 - Escape deshace o cierra sin cambiar la comparativa;
@@ -58,6 +59,8 @@ La posición por defecto de los nodos no-paper también mejora: el layout prueba
 - el aviso se anuncia a lectores de pantalla.
 
 *Relación con las tareas HTA:* no crea una tarea nueva. Mejora IT-2.2 · Comparación.
+
+*Mejora respecto a la captura de la incidencia:* el aviso deja de depender de la posición del nodo y del scroll; aparece en el centro, con scrim y foco visible.
 
 #pagebreak()
 
@@ -75,8 +78,10 @@ Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz 
   [#image("bitacora/02-sesion-02-layout.png", width: 100%)],
   [*Sesión 01.* Estado de divergencia: «Kim 2024 · Por quitar». Evidencia de la necesidad de enfocar el aviso.],
   [#image("bitacora/01-sesion-01-divergencia.png", width: 100%)],
+  [*Antes.* Aviso de divergencia pegado al nodo; su visibilidad depende de la posición y el scroll del lienzo.],
+  [#image("bitacora/04-app-popup-foco.png", width: 100%)],
   [*Después.* Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.],
   [#image("bitacora/03-app-nodo-movido.png", width: 100%)],
-  [*Después.* Popup de divergencia con foco visible y acciones accesibles.],
-  [#image("bitacora/04-app-popup-foco.png", width: 100%)],
+  [*Después.* Popup centrado, con scrim, foco visible y acciones accesibles.],
+  [#image("bitacora/05-app-popup-centrado.png", width: 100%)],
 )

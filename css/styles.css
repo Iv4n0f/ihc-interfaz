@@ -1456,3 +1456,26 @@ body.node-dragging * { cursor: grabbing !important; }
 /* Foco visible del aviso de divergencia */
 .misalign-popup:focus { outline: 3px solid var(--primary); outline-offset: 3px; }
 .misalign-popup:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+/* Aviso de divergencia centrado en pantalla */
+.misalign-scrim {
+  position: fixed; inset: 0; z-index: 10019;
+  background: rgba(23, 22, 31, .38);
+}
+.misalign-popup.misalign-global {
+  position: fixed; top: 50%; left: 50%; right: auto; bottom: auto;
+  width: min(460px, calc(100vw - 40px));
+  transform: translate(-50%, -50%);
+  z-index: 10020;
+  animation: misalignIn .2s ease-out;
+}
+.misalign-popup.misalign-global::after { display: none; }
+.misalign-popup.misalign-global:focus,
+.misalign-popup.misalign-global:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
+}
+@keyframes misalignIn {
+  from { opacity: 0; transform: translate(-50%, -46%); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}

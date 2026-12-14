@@ -33,9 +33,10 @@ Se añadió una acción en la barra del lienzo para **restablecer la distribuci�
 
 **Punto de partida:** cuando se añade o quita un paper de una comparativa, aparece el aviso de desalineación dentro del nodo comparativo. El aviso se muestra cerca del nodo afectado, pero el foco del teclado permanece en el control anterior. En una de las sesiones de prueba se quitaron papers de la comparativa y se disparó este aviso sin que el popup recibiera el foco.
 
-**Cambio implementado:** al aparecer el popup de divergencia, el foco se mueve al propio aviso, anunciado como `alertdialog`. El aviso admite Tab y Shift+Tab entre sus acciones, Escape para deshacer y devuelve el foco al puerto de la comparativa al cerrar.
+**Cambio implementado:** al aparecer el popup de divergencia, se muestra centrado en la pantalla sobre un scrim, se mueve el foco al propio aviso y se anuncia como `alertdialog`. El aviso admite Tab y Shift+Tab entre sus acciones, Escape para deshacer y devuelve el foco al puerto de la comparativa al cerrar.
 
 **Criterio de aceptación:**
+- el popup aparece centrado en la pantalla;
 - el popup recibe el foco al aparecer;
 - se puede recorrer con Tab y activar con teclado;
 - Escape equivale a deshacer o cerrar sin cambiar la comparativa;
@@ -44,7 +45,7 @@ Se añadió una acción en la barra del lienzo para **restablecer la distribuci�
 
 **Relación con las tareas HTA:** no crea una tarea nueva. Mejora la variante **IT-2.2 · Comparación**, porque el usuario puede resolver la divergencia sin perder el contexto de la comparativa.
 
-**Mejora respecto a las sesiones de prueba:** las sesiones muestran que el aviso aparece, pero no queda claro dónde está el foco ni cómo continuar con teclado. El cambio convierte ese aviso en una interrupción accesible y controlable.
+**Mejora respecto a las sesiones de prueba:** la captura de la incidencia muestra el aviso pegado al nodo, fuera del área visible inmediata. Las sesiones muestran que el aviso aparece, pero no queda claro dónde está el foco ni cómo continuar con teclado. El cambio convierte ese aviso en una interrupción centrada, visible y controlable.
 
 ## Tabla de evidencias
 
@@ -55,7 +56,8 @@ Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz 
 | **Sesión 01.** Layout automático y nodo comparativo con fuentes vinculadas. Punto de partida para mover nodos no-paper. | ![Sesión 01](bitacora/00-sesion-01-layout.png) |
 | **Sesión 02.** Layout automático sin comparativa. Segunda línea base de las sesiones de prueba. | ![Sesión 02](bitacora/02-sesion-02-layout.png) |
 | **Sesión 01.** Estado de divergencia: «Kim 2024 · Por quitar». Evidencia de la necesidad de enfocar el aviso. | ![Divergencia en Sesión 01](bitacora/01-sesion-01-divergencia.png) |
+| **Antes.** El aviso de divergencia aparece junto al nodo; su visibilidad depende de la posición y el scroll del lienzo. | ![Aviso junto al nodo](bitacora/04-app-popup-foco.png) |
+| **Después.** Popup centrado en la pantalla, con scrim, foco visible y acciones accesibles. | ![Popup centrado](bitacora/05-app-popup-centrado.png) |
 | **Después.** Comparativa movida manualmente; el nodo no-paper conserva su posición y sus conexiones. | ![Nodo movido](bitacora/03-app-nodo-movido.png) |
-| **Después.** Popup de divergencia con foco visible y acciones accesibles. | ![Popup enfocado](bitacora/04-app-popup-foco.png) |
 
-Las capturas de Sesión 01 corresponden a dos estados distintos: uno de layout general y otro del aviso de divergencia.
+Las capturas de Sesión 01 corresponden a dos estados distintos: uno de layout general y otro del aviso de divergencia. La captura «Antes» reproduce el problema reportado en la incidencia: el aviso está pegado al nodo y puede quedar fuera de la vista inmediata.
