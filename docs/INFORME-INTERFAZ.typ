@@ -35,7 +35,7 @@
 
 #v(0.4em)
 #block(fill: luma(246), stroke: 0.4pt + luma(205), inset: 9pt, radius: 4pt)[
-  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Resumen de los tres cambios de interfaz implementados. 3) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor.
+  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor. 3) Resumen de los tres cambios de interfaz implementados.
 ]
 
 #pagebreak()
@@ -245,38 +245,11 @@ bandeja.
 
 #pagebreak()
 
-== 2. Bitácora resumida de cambios
-
-Esta sección resume los tres cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
-
-=== 2.1 Nodos movibles y organización manual del lienzo
-
-En las dos primeras sesiones el layout era automático. Ahora solo se pueden arrastrar los nodos creados a partir de papers: respuestas, respuestas a preguntas y comparativas. Los papers, la raíz y las ramas de categorías permanecen estáticos. La posición manual se conserva y se actualizan conexiones y minimapa. El layout automático también usa más columnas horizontales antes de apilar en vertical.
-
-#evidence("bitacora/03-app-nodo-movido.png", "Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.")
-
-=== 2.2 Enfoque y centralidad del popup de divergencia
-
-El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en la pantalla sobre un scrim. Recibe el foco al aparecer, se anuncia como `alertdialog`, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.
-
-#evidence("bitacora/04-app-popup-foco.png", "Antes: el aviso quedaba pegado al nodo y dependía del scroll.")
-#evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado, con scrim, foco visible y acciones accesibles.")
-
-=== 2.3 Comparativas de tamaño adaptable
-
-La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo 380 px y máximo 1360 px. La tabla usa layout fijo y celdas compactas que ajustan el texto, sin scroll horizontal interno; el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
-
-#evidence("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: tabla comparativa recortada con barras internas.")
-#evidence("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap de Sesión 05: la mirada se concentra en la barra de desplazamiento.")
-#evidence("bitacora/cambio_sin_scrollbars_internodo_pendiente_de_pruebas_con_usuarios.png", "Después: comparativa completa sin scrollbars internas.")
-
-#pagebreak()
-
-== 3. Flujo de trabajo por usuario con mapas de calor
+== 2. Flujo de trabajo por usuario con mapas de calor
 
 Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estandarizado: cada usuario realizó las tareas que quiso y en el orden que quiso. Por eso esta sección describe el flujo cualitativo de cada uno y cómo fue cumpliendo las tareas de la interfaz, apoyándose en los mapas de calor del visor. En todos los casos el mapa se lee con una ventana automática de 10 segundos relativa al estado de la página capturado.
 
-=== 3.1 Usuario 1 · Sesión 01
+=== 2.1 Usuario 1 · Sesión 01
 
 *Secuencia observada:* IT-0 → IT-1 → IT-2.2 → IT-2.1 → IT-1 → IT-2.2 → IT-1 → IT-2.1. Es un flujo de ida y vuelta entre explorar, comparar y consultar.
 
@@ -290,7 +263,7 @@ Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estan
 
 #evidence("bitacora/flujo-sesion-01.png", "Usuario 1, Sesión 01, estado de 180,0 s: comparación de tres fuentes.")
 
-=== 3.2 Usuario 2 · Sesión 02
+=== 2.2 Usuario 2 · Sesión 02
 
 *Secuencia observada:* IT-1 → IT-2.1. Es el flujo más concentrado: primero explora y después dedica un bloque largo a consultar un paper.
 
@@ -303,7 +276,7 @@ Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estan
 
 #evidence("bitacora/flujo-sesion-02.png", "Usuario 2, Sesión 02, estado de 300,0 s: consulta individual prolongada.")
 
-=== 3.3 Usuario 3 · Sesión 03
+=== 2.3 Usuario 3 · Sesión 03
 
 *Secuencia observada:* IT-0 → IT-2.2 → IT-1 → IT-2.2 → IT-1 → IT-2.2 → IT-2.1 → IT-2.2 → IT-1 → IT-2.1. Es un flujo de comparaciones breves con ajustes de fuentes.
 
@@ -317,7 +290,7 @@ Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estan
 
 #evidence("bitacora/flujo-sesion-03.png", "Usuario 3, Sesión 03, estado de 190,0 s: comparación de dos fuentes.")
 
-=== 3.4 Usuario 4 · Sesión 04
+=== 2.4 Usuario 4 · Sesión 04
 
 *Secuencia observada:* 30 intervalos de tarea. Alterna IT-1, IT-2.1, IT-2.2 e IT-3 varias veces; es el flujo más fragmentado.
 
@@ -331,7 +304,7 @@ Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estan
 
 #evidence("bitacora/flujo-sesion-04.png", "Usuario 4, Sesión 04, estado de 140,0 s: comparación de seis fuentes.")
 
-=== 3.5 Usuario 5 · Sesión 05
+=== 2.5 Usuario 5 · Sesión 05
 
 *Secuencia observada:* 22 intervalos que recorren IT-1, IT-2.1, IT-2.2 e IT-3. Es el único flujo que usa las tres tareas completas.
 
@@ -358,6 +331,37 @@ En IT-2.2, el estado de 376,8 s muestra una concentración intensa sobre la barr
 Finalmente, en IT-3, la mirada se concentra en la bandeja de Guardados y en las ramas relacionadas con el paper guardado.
 
 #evidence("bitacora/flujo-04-guardar.png", "Usuario 5, estado de 230,0 s: IT-3, guardar y organizar evidencia.")
+
+#pagebreak()
+
+== 3. Bitácora resumida de cambios
+
+Esta sección resume los tres cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
+
+=== 3.1 Nodos movibles y organización manual del lienzo
+
+En las dos primeras sesiones el layout era automático. Ahora solo se pueden arrastrar los nodos creados a partir de papers: respuestas, respuestas a preguntas y comparativas. Los papers, la raíz y las ramas de categorías permanecen estáticos. La posición manual se conserva y se actualizan conexiones y minimapa. El layout automático también usa más columnas horizontales antes de apilar en vertical.
+
+#evidence("bitacora/03-app-nodo-movido.png", "Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.")
+
+=== 3.2 Enfoque y centralidad del popup de divergencia
+
+El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en la pantalla sobre un scrim. Recibe el foco al aparecer, se anuncia como `alertdialog`, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.
+
+#evidence("bitacora/04-app-popup-foco.png", "Antes: el aviso quedaba pegado al nodo y dependía del scroll.")
+#evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado, con scrim, foco visible y acciones accesibles.")
+
+=== 3.3 Comparativas de tamaño adaptable
+
+La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo 380 px y máximo 1360 px. La tabla usa layout fijo y celdas compactas que ajustan el texto, sin scroll horizontal interno; el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
+
+#evidence("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: tabla comparativa recortada con barras internas.")
+#evidence("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap de Sesión 05: la mirada se concentra en la barra de desplazamiento.")
+#evidence("bitacora/cambio_sin_scrollbars_internodo_pendiente_de_pruebas_con_usuarios.png", "Después: comparativa completa sin scrollbars internas.")
+
+#pagebreak()
+
+#pagebreak()
 
 == 4. Lectura transversal de los cinco flujos
 
