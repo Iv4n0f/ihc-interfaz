@@ -39,6 +39,16 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
             </button>
           </span>
+          <label class="gaze-task-wrap" id="gaze-task-wrap" hidden title="Tarea de interfaz que se está evaluando">
+            <span class="gaze-task-label">Tarea</span>
+            <select id="gaze-task-select" aria-label="Tarea de interfaz en curso">
+              <option value="">Automática</option>
+              <option value="IT-1">IT-1 · Explorar y filtrar papers</option>
+              <option value="IT-2.1">IT-2.1 · Analizar: consulta individual</option>
+              <option value="IT-2.2">IT-2.2 · Analizar: comparación</option>
+              <option value="IT-3">IT-3 · Guardar y organizar evidencia</option>
+            </select>
+          </label>
           <span class="gaze-heat-wrap" id="gaze-heat-wrap">
             <button type="button" class="btn-quiet gaze-heat-toggle" id="gaze-heat-toggle" aria-label="Mapa de calor de sesiones" aria-haspopup="dialog" aria-expanded="false" title="Mapa de calor (sin sesiones)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="14" r="2"/><circle cx="8" cy="16" r="1.5"/></svg>
@@ -170,7 +180,7 @@
     <div class="gaze-calib-bar">
       <div class="gaze-calib-copy">
         <strong id="gaze-calib-title">Calibración de mirada</strong>
-        <span id="gaze-calib-progress" aria-live="polite">Punto 1 de 35</span>
+        <span id="gaze-calib-progress" aria-live="polite">Punto 1 de 20</span>
       </div>
       <p>Pon la cámara a la altura de los ojos. Mira el centro del punto y haz clic; mantén la cabeza recta, mueve solo los ojos y evita reflejos o contraluz.</p>
       <button type="button" class="btn-quiet" id="gaze-calib-cancel">Cancelar</button>
@@ -209,7 +219,6 @@
   <script src="js/app.js"></script>
   <script src="js/vendor/webgazer.js"></script>
   <script src="js/vendor/simpleheat.js"></script>
-  <script src="js/vendor/html2canvas.min.js"></script>
   <script src="js/eyetracking.js"></script>
 </body>
 </html>

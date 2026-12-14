@@ -15,7 +15,7 @@
       </span>
       <div>
         <strong>Tesis IA</strong>
-        <small>Visor de mirada</small>
+        <small>Visor de mirada · estados y tareas</small>
       </div>
     </div>
     <div class="visor-actions">
@@ -33,7 +33,7 @@
       <div class="panel-head">
         <div>
           <h1 id="sessions-title">Sesiones</h1>
-          <p>Una entrada por captura guardada.</p>
+          <p>Una entrada por sesión de mirada.</p>
         </div>
         <span class="pill" id="list-count">0</span>
       </div>
@@ -62,84 +62,173 @@
 
       <div class="chips" id="detail-chips"></div>
 
-      <section class="card playback-card" id="playback-card" hidden aria-labelledby="playback-title">
+      <section class="card stage-card" aria-labelledby="stage-title">
         <div class="card-head">
           <div>
-            <h3 id="playback-title">Reproducción de la sesión</h3>
-            <p>Captura real de la interfaz y posición de la mirada en el momento seleccionado.</p>
+            <h3 id="stage-title">Estado de la página en el instante</h3>
+            <p>Captura real del estado y mirada superpuesta. Cambia de estado con la línea de tiempo o con las acciones.</p>
           </div>
-          <span class="pill" id="playback-state">Pausa</span>
+          <span class="pill" id="stage-state">—</span>
         </div>
-        <div class="playback-frame" id="playback-frame">
-          <img id="snapshot-img" alt="Captura real de la interfaz en el momento seleccionado">
-          <canvas id="snapshot-heat" aria-hidden="true"></canvas>
-          <div class="snapshot-gaze" id="snapshot-gaze" hidden></div>
-          <div class="snapshot-empty" id="snapshot-empty" hidden>Sin captura real para este momento.</div>
+        <div class="stage-frame" id="stage-frame">
+          <div class="stage-pool" id="stage-pool" aria-hidden="true"></div>
+          <iframe class="snapshot-dom" id="stage-dom" title="Interfaz real del estado seleccionado" sandbox loading="eager" tabindex="-1" aria-hidden="true" hidden></iframe>
+          <img id="stage-img" alt="Captura real del estado de la página en el instante seleccionado">
+          <canvas id="stage-heat" aria-hidden="true"></canvas>
+          <div class="snapshot-gaze" id="stage-gaze" hidden></div>
+          <div class="snapshot-empty" id="stage-empty" hidden>Sin captura real para este instante.</div>
         </div>
-        <div class="playback-controls">
+        <div class="playback-controls stage-controls">
+          <button type="button" class="btn" id="prev-action" title="Acción anterior">◀ Acción</button>
           <button type="button" class="btn btn-primary" id="play-btn">Reproducir</button>
+          <button type="button" class="btn" id="next-action" title="Acción siguiente">Acción ▶</button>
           <input type="range" id="time-slider" min="0" max="1000" step="10" value="0" aria-label="Tiempo de la sesión">
           <span class="playback-time" id="playback-time">0,0 s</span>
-          <span class="playback-zone" id="playback-zone">—</span>
+        </div>
+        <div class="slider-states" id="slider-states" aria-label="Estados de captura de la sesión"></div>
+        <div class="stage-meta">
+          <span class="stage-zone" id="stage-zone">—</span>
+          <span class="stage-caption" id="stage-caption">—</span>
+          <span class="stage-ui" id="stage-ui">—</span>
         </div>
         <div class="playback-legend">
           <span><i class="gaze-legend-dot"></i> Mirada en el instante</span>
-          <span><i class="heat-legend-dot"></i> Calor de la ventana actual</span>
+          <span><i class="heat-legend-dot"></i> Calor del intervalo seleccionado</span>
+          <span><i class="state-legend-dot"></i> Estado de página</span>
         </div>
       </section>
 
-      <div class="detail-grid">
-        <section class="card heatmap-card" id="heatmap-card" aria-labelledby="heatmap-title">
+      <section class="card interval-card" aria-labelledby="interval-title">
+        <div class="card-head">
+          <div>
+            <h3 id="interval-title">Intervalo de análisis</h3>
+            <p>Elige una tarea, una ventana temporal o la sesión completa. Los heatmaps y tiempos usan este intervalo.</p>
+          </div>
+          <span class="pill" id="interval-duration">—</span>
+        </div>
+        <div class="interval-controls">
+          <label class="field">Tarea
+            <select id="task-select" aria-label="Tarea para el análisis temporal"></select>
+          </label>
+          <label class="field">Desde
+            <input type="range" id="interval-start" min="0" max="1000" step="10" value="0" aria-label="Inicio del intervalo">
+          </label>
+          <label class="field">Hasta
+            <input type="range" id="interval-end" min="0" max="1000" step="10" value="1000" aria-label="Fin del intervalo">
+          </label>
+          <div class="interval-buttons">
+            <button type="button" class="btn" id="btn-current-task">Tarea actual</button>
+            <button type="button" class="btn" id="btn-window">Ventana ±5 s</button>
+            <button type="button" class="btn" id="btn-session-interval">Toda la sesión</button>
+          </div>
+        </div>
+        <p class="interval-readout" id="interval-readout">—</p>
+        <div class="task-annotate">
+          <label class="field">Tarea a anotar
+            <select id="task-kind" aria-label="Tipo de tarea para el intervalo">
+              <option value="IT-1">IT-1 · Explorar y filtrar papers</option>
+              <option value="IT-2.1">IT-2.1 · Analizar: consulta individual</option>
+              <option value="IT-2.2">IT-2.2 · Analizar: comparación</option>
+              <option value="IT-3">IT-3 · Guardar y organizar evidencia</option>
+            </select>
+          </label>
+          <div class="annotate-buttons">
+            <button type="button" class="btn" id="mark-start" title="Fija el inicio del intervalo en el instante actual">Inicio aquí</button>
+            <button type="button" class="btn" id="mark-end" title="Fija el fin del intervalo en el instante actual">Fin aquí</button>
+            <button type="button" class="btn btn-primary" id="assign-task">Asignar tarea</button>
+            <button type="button" class="btn" id="delete-task" title="Quita la tarea seleccionada">Quitar tarea</button>
+            <button type="button" class="btn" id="auto-tasks" title="Genera una aproximación a partir de las acciones">Aproximación automática</button>
+          </div>
+        </div>
+        <p class="hint">Mueve el tiempo, pulsa «Inicio aquí» y «Fin aquí», elige la tarea y asígnala. La aproximación automática es solo una base editable: tú decides qué intervalo corresponde realmente a cada tarea.</p>
+      </section>
+
+      <div class="heatmap-grid">
+        <section class="card heatmap-card" id="interval-heat-card" aria-labelledby="interval-heat-title">
           <div class="card-head">
             <div>
-              <h3 id="heatmap-title">Mapa de calor sobre la interfaz</h3>
-              <p>Zonas de la interfaz con más tiempo de mirada.</p>
+              <h3 id="interval-heat-title">Heatmap del intervalo</h3>
+              <p id="interval-heat-copy">Puntos del intervalo sobre el estado de página seleccionado.</p>
             </div>
-            <span class="pill" id="heatmap-source">Mapa de interfaz</span>
+            <label class="check"><input type="checkbox" id="interval-state-only" checked> Solo este estado</label>
           </div>
-          <div class="heatmap-frame" id="heatmap-frame">
-            <canvas id="heatmap-canvas" aria-label="Mapa de calor relativo a la interfaz de la sesión"></canvas>
+          <div class="heatmap-frame" id="interval-heat-frame">
+            <iframe class="snapshot-dom" id="interval-heat-dom" title="Estado de la interfaz para el heatmap del intervalo" sandbox loading="eager" tabindex="-1" aria-hidden="true" hidden></iframe>
+            <canvas id="interval-heat-canvas" aria-label="Mapa de calor del intervalo"></canvas>
           </div>
-          <div class="legend">
-            <span class="legend-title">Atención visual</span>
-            <span class="legend-gradient"></span>
-            <span class="legend-labels"><span>Baja</span><span>Alta</span></span>
-          </div>
+          <div class="heat-stats" id="interval-heat-meta">—</div>
         </section>
 
-        <aside class="metrics">
-          <section class="card metrics-card" aria-labelledby="metrics-title">
-            <div class="card-head">
-              <h3 id="metrics-title">Resumen</h3>
+        <section class="card heatmap-card" id="total-heat-card" aria-labelledby="total-heat-title">
+          <div class="card-head">
+            <div>
+              <h3 id="total-heat-title">Heatmap total</h3>
+              <p>Acumulado de la sesión sobre el estado de página seleccionado.</p>
             </div>
-            <div class="metrics-grid">
-              <div class="metric"><span>Duración</span><strong id="m-duration">—</strong></div>
-              <div class="metric"><span>Puntos</span><strong id="m-points">—</strong></div>
-              <div class="metric"><span>Frecuencia</span><strong id="m-rate">—</strong></div>
-              <div class="metric"><span>Zona más observada</span><strong id="m-zone">—</strong></div>
-              <div class="metric"><span>Pantalla</span><strong id="m-screen">—</strong></div>
-              <div class="metric"><span>Modelo</span><strong id="m-model">—</strong></div>
-              <div class="metric"><span>Zoom inicial</span><strong id="m-zoom">—</strong></div>
-            </div>
-          </section>
-
-          <section class="card files-card" aria-labelledby="files-title">
-            <div class="card-head">
-              <h3 id="files-title">Archivos</h3>
-            </div>
-            <p class="file-line"><span>JSON</span><code id="file-json">—</code></p>
-            <p class="file-line"><span>PNG</span><code id="file-png">—</code></p>
-            <p class="file-line"><span>ID</span><code id="file-id">—</code></p>
-            <p class="hint">Los archivos viven en <code>gaze-sessions/</code>. Esta vista es local.</p>
-          </section>
-        </aside>
+            <label class="check"><input type="checkbox" id="total-state-only"> Solo este estado</label>
+          </div>
+          <div class="heatmap-frame" id="total-heat-frame">
+            <iframe class="snapshot-dom" id="total-heat-dom" title="Estado de la interfaz para el heatmap total" sandbox loading="eager" tabindex="-1" aria-hidden="true" hidden></iframe>
+            <canvas id="total-heat-canvas" aria-label="Mapa de calor total de la sesión"></canvas>
+          </div>
+          <div class="heat-stats" id="total-heat-meta">—</div>
+        </section>
       </div>
+
+      <section class="card tasks-card" aria-labelledby="tasks-title">
+        <div class="card-head">
+          <div>
+            <h3 id="tasks-title">Tiempo por tarea</h3>
+            <p>Intervalos registrados durante la sesión, con su tiempo de mirada y estado dominante.</p>
+          </div>
+          <span class="pill" id="task-count">—</span>
+        </div>
+        <div class="task-table-wrap">
+          <table class="task-table">
+            <thead>
+              <tr><th>Tarea</th><th>Inicio</th><th>Fin</th><th>Duración</th><th>Mirada</th><th>Zona dominante</th><th>Estados</th><th></th></tr>
+            </thead>
+            <tbody id="task-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card timeline-card" aria-labelledby="timeline-title">
+        <div class="card-head">
+          <div>
+            <h3 id="timeline-title">Línea de tiempo de estados y acciones</h3>
+            <p>Haz clic o arrastra para recorrer los estados. Cada marca es una acción registrada.</p>
+          </div>
+          <span class="pill" id="timeline-state">—</span>
+        </div>
+        <div class="timeline-frame" id="timeline-frame">
+          <canvas id="timeline-canvas" aria-label="Línea de tiempo de estados, tareas y acciones"></canvas>
+          <div class="timeline-playhead" id="timeline-playhead" hidden aria-hidden="true"></div>
+        </div>
+        <div class="timeline-legend">
+          <span><i class="tl-task"></i> Tarea</span>
+          <span><i class="tl-state"></i> Estado de página</span>
+          <span><i class="tl-action"></i> Acción</span>
+          <span><i class="tl-playhead"></i> Instante</span>
+        </div>
+      </section>
+
+      <section class="card actions-card" aria-labelledby="actions-title">
+        <div class="card-head">
+          <div>
+            <h3 id="actions-title">Acciones registradas</h3>
+            <p>Recorre las acciones para saltar al estado que produjo cada una.</p>
+          </div>
+          <span class="pill" id="action-count">—</span>
+        </div>
+        <ol class="action-list" id="action-list"></ol>
+      </section>
 
       <div class="analysis-grid">
         <section class="card regions-card" aria-labelledby="regions-title">
           <div class="card-head">
             <div>
-              <h3 id="regions-title">Zonas de la interfaz</h3>
+              <h3 id="regions-title">Zonas dentro del intervalo</h3>
               <p>Tiempo de mirada por zona y elementos más vistos.</p>
             </div>
           </div>
@@ -148,44 +237,52 @@
           <ul class="element-list" id="element-list"></ul>
         </section>
 
-        <section class="card timeline-card" aria-labelledby="timeline-title">
-          <div class="card-head">
-            <div>
-              <h3 id="timeline-title">Cronología por zona</h3>
-              <p>Qué parte de la interfaz miró y en qué momento.</p>
+        <aside class="metrics">
+          <section class="card metrics-card" aria-labelledby="metrics-title">
+            <div class="card-head"><h3 id="metrics-title">Resumen</h3></div>
+            <div class="metrics-grid">
+              <div class="metric"><span>Duración</span><strong id="m-duration">—</strong></div>
+              <div class="metric"><span>Puntos</span><strong id="m-points">—</strong></div>
+              <div class="metric"><span>Frecuencia</span><strong id="m-rate">—</strong></div>
+              <div class="metric"><span>Zona más observada</span><strong id="m-zone">—</strong></div>
+              <div class="metric"><span>Estados de página</span><strong id="m-states">—</strong></div>
+              <div class="metric"><span>Modelo</span><strong id="m-model">—</strong></div>
+              <div class="metric"><span>Pantalla</span><strong id="m-screen">—</strong></div>
+              <div class="metric"><span>Zoom inicial</span><strong id="m-zoom">—</strong></div>
             </div>
-          </div>
-          <div class="timeline-frame" id="timeline-frame">
-            <canvas id="timeline-canvas" aria-label="Línea de tiempo de las zonas de mirada"></canvas>
-            <div class="timeline-playhead" id="timeline-playhead" hidden aria-hidden="true"></div>
-          </div>
-        </section>
+          </section>
+          <section class="card files-card" aria-labelledby="files-title">
+            <div class="card-head"><h3 id="files-title">Archivos</h3></div>
+            <p class="file-line"><span>JSON</span><code id="file-json">—</code></p>
+            <p class="file-line"><span>PNG</span><code id="file-png">—</code></p>
+            <p class="file-line"><span>ID</span><code id="file-id">—</code></p>
+            <p class="hint">Los archivos viven en <code>gaze-sessions/</code>. Cada estado de página se guarda como captura.</p>
+          </section>
+        </aside>
       </div>
 
       <section class="card path-card" aria-labelledby="path-title">
         <div class="card-head">
           <div>
-            <h3 id="path-title">Recorrido de mirada</h3>
+            <h3 id="path-title">Recorrido de mirada del intervalo</h3>
             <p>Cada punto es una muestra; la línea sugiere el orden temporal.</p>
           </div>
         </div>
-        <div class="path-frame">
-          <canvas id="path-canvas" aria-label="Recorrido de los puntos de mirada"></canvas>
-        </div>
+        <div class="path-frame"><canvas id="path-canvas" aria-label="Recorrido de los puntos de mirada"></canvas></div>
       </section>
 
       <section class="card samples-card" aria-labelledby="samples-title">
         <div class="card-head">
           <div>
-            <h3 id="samples-title">Muestras registradas</h3>
-            <p>Tiempo, zona de la interfaz, elemento y coordenadas.</p>
+            <h3 id="samples-title">Muestras del intervalo</h3>
+            <p>Tiempo, tarea, zona, elemento y estado de página.</p>
           </div>
           <span class="pill" id="samples-count">—</span>
         </div>
         <div class="samples-wrap">
           <table class="samples-table">
             <thead>
-              <tr><th>Tiempo</th><th>Zona</th><th>Elemento</th><th>X</th><th>Y</th></tr>
+              <tr><th>Tiempo</th><th>Tarea</th><th>Zona</th><th>Elemento</th><th>Estado</th><th>X</th><th>Y</th></tr>
             </thead>
             <tbody id="samples-body"></tbody>
           </table>
@@ -202,12 +299,12 @@
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7C3.7 7.6 7.3 5 12 5s8.3 2.6 9.94 6.65a1 1 0 0 1 0 .7C20.3 16.4 16.7 19 12 19s-8.3-2.6-9.94-6.65z"/><circle cx="12" cy="12" r="3"/></svg>
       </div>
       <h2 id="empty-title">Selecciona una sesión</h2>
-      <p id="empty-copy">Elige una sesión de la izquierda para ver su heatmap, sus métricas y el recorrido de mirada.</p>
+      <p id="empty-copy">Elige una sesión de la izquierda para recorrer sus estados, acciones y heatmaps por tarea.</p>
     </section>
   </main>
 
   <div class="toast" id="toast" hidden role="status"></div>
-  <script src="js/vendor/simpleheat.js"></script>
+  <script src="js/vendor/heatmap.min.js"></script>
   <script src="js/visor.js"></script>
 </body>
 </html>

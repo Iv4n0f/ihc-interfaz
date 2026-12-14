@@ -1,6 +1,6 @@
 /* Seguimiento ocular opcional con WebGazer.
    - Se activa desde el icono discreto de la barra superior.
-   - Al activarse pide cámara, calibra con 35 puntos y muestra la zona de mirada.
+   - Al activarse pide cámara, calibra con 20 puntos y muestra la zona de mirada.
    - Guarda los puntos de cada sesión y genera un mapa de calor por sesión. */
 (function () {
   'use strict';
@@ -10,6 +10,8 @@
   var wrap = $('#gaze-wrap');
   var bubbleWrap = $('#gaze-bubble-wrap');
   var bubbleToggle = $('#gaze-bubble-toggle');
+  var taskWrap = $('#gaze-task-wrap');
+  var taskSelect = $('#gaze-task-select');
   var layer = $('#gaze-layer');
   var zone = $('#gaze-zone');
   var calib = $('#gaze-calib');
@@ -33,14 +35,24 @@
 
   if (!toggle || !wrap || !layer || !zone || !calib || !pointsWrap) return;
 
-  var POINTS = 35;
+  var CALIB_ROWS = [0, 2, 4, 6];
+  var CALIB_COLS = 5;
+  var SNAPSHOT_TICK_MS = 15000;
   var STORE_KEY = 'tesis-ia-gaze-sessions-v1';
   var SERVER_API = '/api/gaze/sessions';
   var MAX_SESSIONS = 10;
-  var MAX_POINTS = 6000;
+  var MAX_POINTS = 12000;
   var MIN_SESSION_POINTS = 12;
   var SAMPLE_MS = 100;
-  var MAX_SNAPSHOTS = 80;
+  var MAX_SNAPSHOTS = 160;
+  var TASKS = [
+    { id: 'IT-0', name: 'Operar la interfaz' },
+    { id: 'IT-1', name: 'Explorar y filtrar papers' },
+    { id: 'IT-2', name: 'Analizar papers' },
+    { id: 'IT-2.1', name: 'Analizar: consulta individual' },
+    { id: 'IT-2.2', name: 'Analizar: comparación' },
+    { id: 'IT-3', name: 'Guardar y organizar evidencia' }
+  ];
 
   var state = {
     on: false,
@@ -55,8 +67,17 @@
     session: null,
     bubbleVisible: true,
     snapshots: [],
+    events: [],
+    tasks: [],
+    currentTask: null,
+    taskMode: '',
+    eventSeq: 0,
+    lastUiKey: null,
+    capturedUiKey: null,
+    uiInterval: null,
     snapshotBusy: false,
     lastSnapshotAt: 0,
+    lastActionAt: 0,
     snapshotInterval: null,
     snapshotTimer: null
   };
@@ -121,7 +142,7 @@
         if (s && s.id && Array.isArray(s.points)) byId.set(s.id, s);
       });
       sessions = Array.from(byId.values())
-        .sort(function (a, b) { return (a.startedAt || 0) - (b.startedAt || 0); })
+        .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0) || String(a.id).localeCompare(String(b.id)); })
         .slice(-MAX_SESSIONS);
       saveSessions();
       updateHeatButton();
@@ -166,6 +187,7 @@
     toggle.title = label;
     toggle.setAttribute('aria-label', label);
     if (bubbleWrap) bubbleWrap.hidden = !on;
+    if (taskWrap) taskWrap.hidden = !on;
     updateBubbleButton();
   }
 
@@ -186,22 +208,28 @@
 
   function updateProgress() {
     if (!progress) return;
-    progress.textContent = 'Punto ' + Math.min(state.point + 1, POINTS) + ' de ' + POINTS;
+    progress.textContent = 'Punto ' + Math.min(state.point + 1, state.points.length) + ' de ' + state.points.length;
   }
 
   function buildPoints() {
     pointsWrap.innerHTML = '';
     state.points = [];
     state.point = 0;
-    for (var i = 0; i < POINTS; i++) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'gaze-point';
-      b.setAttribute('aria-label', 'Punto de calibración ' + (i + 1) + '. Mira el centro y haz clic.');
-      b.addEventListener('click', onPointClick);
-      pointsWrap.appendChild(b);
-      state.points.push(b);
-    }
+    CALIB_ROWS.forEach(function (row, rowIndex) {
+      for (var col = 0; col < CALIB_COLS; col++) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gaze-point';
+        // Mantiene el layout 5×7 y usa solo filas alternas (1, 3, 5 y 7).
+        b.style.gridRow = String(row + 1);
+        b.style.gridColumn = String(col + 1);
+        var index = rowIndex * CALIB_COLS + col + 1;
+        b.setAttribute('aria-label', 'Punto de calibración ' + index + '. Mira el centro y haz clic.');
+        b.addEventListener('click', onPointClick);
+        pointsWrap.appendChild(b);
+        state.points.push(b);
+      }
+    });
     if (state.points[0]) state.points[0].classList.add('current');
     updateProgress();
   }
@@ -227,7 +255,7 @@
         console.warn('[gaze] No se pudo registrar una muestra de calibración', err);
       }
       samples += 1;
-      if (samples < 3) setTimeout(tick, 100);
+      if (samples < 5) setTimeout(tick, 100);
     }
     tick();
   }
@@ -315,6 +343,49 @@
     return 'Otro';
   }
 
+  function uiSnapshot() {
+    var pop = document.getElementById('popover');
+    var dialog = document.getElementById('dialog');
+    var tray = document.querySelector('.tray-toggle');
+    var text = function (node, max) {
+      if (!node || node.hidden) return null;
+      var value = (node.textContent || '').trim().replace(/\s+/g, ' ');
+      return value ? value.slice(0, max || 140) : null;
+    };
+    return {
+      zoom: (readView() || {}).s || null,
+      popover: text(pop, 160),
+      dialog: text(dialog, 160),
+      tray: tray ? tray.getAttribute('aria-expanded') === 'true' : false,
+      paletteOpen: document.body.classList.contains('pal-open'),
+      assistantOpen: document.body.classList.contains('as-open'),
+      width: window.innerWidth,
+      height: window.innerHeight
+    };
+  }
+
+  function stateSignature() {
+    return JSON.stringify({
+      layout: captureLayout(),
+      view: readView(),
+      ui: uiSnapshot()
+    });
+  }
+
+  function watchUIState() {
+    if (!state.on || state.calibrating || !state.session) return;
+    if (state.snapshotBusy) return;
+    var key = stateSignature();
+    if (key !== state.lastUiKey) {
+      // Espera un ciclo estable para no capturar en medio de un paneo/zoom.
+      state.lastUiKey = key;
+      return;
+    }
+    if (key === state.capturedUiKey) return;
+    state.capturedUiKey = key;
+    scheduleSnapshot(700);
+  }
+
   function elementInfo(el) {
     if (!el || !el.closest) return { node: null, nodeTitle: null, element: null };
     var node = el.closest('[data-node]');
@@ -335,57 +406,226 @@
     return { node: nodeId, nodeTitle: nodeTitle, element: element };
   }
 
-  function captureSnapshot(force) {
-    if (!state.on || state.calibrating || !state.session) return;
-    if (state.snapshotBusy) return;
-    if (typeof window.html2canvas !== 'function') return;
-    if (typeof document.hidden !== 'undefined' && document.hidden) return;
-    var now = Date.now();
-    if (!force && now - state.lastSnapshotAt < 1200) return;
-    if (state.snapshots.length >= MAX_SNAPSHOTS) return;
-    var app = document.querySelector('.app');
-    if (!app) return;
-    state.snapshotBusy = true;
-    state.lastSnapshotAt = now;
-    var t = now - state.session.startedAt;
-    window.html2canvas(app, {
-      backgroundColor: '#F4F3F7',
-      scale: 0.55,
-      logging: false,
-      useCORS: true
-    }).then(function (canvas) {
-      if (!state.on || !state.session) return;
-      var image;
-      try { image = canvas.toDataURL('image/jpeg', 0.62); } catch (err) { return; }
-      state.snapshots.push({ t: t, image: image });
-      if (state.snapshots.length > MAX_SNAPSHOTS) state.snapshots.shift();
-    }).catch(function (err) {
-      console.warn('[gaze] No se pudo capturar el estado de la página', err);
-    }).finally(function () {
-      state.snapshotBusy = false;
-    });
+  function taskById(id) {
+    for (var i = 0; i < TASKS.length; i++) if (TASKS[i].id === id) return TASKS[i];
+    return null;
   }
 
-  function scheduleSnapshot(delay) {
+  function inferTask(meta) {
+    var act = meta && meta.act;
+    var actionId = meta && meta.actionId;
+    if (!act) return null;
+    if (act === 'run') {
+      if (actionId === 'comparar') return 'IT-2.2';
+      // En la app, Resumir con 2+ papers genera una comparativa.
+      if (actionId === 'resumen') {
+        var attached = document.querySelectorAll('#assistant .chip-file').length;
+        if (attached >= 2) return 'IT-2.2';
+      }
+      return 'IT-2.1';
+    }
+    if (act.indexOf('compare-') === 0) return 'IT-2.2';
+    if (act === 'ask') return 'IT-2.1';
+    if (act === 'save' || act === 'save-gap' || act === 'tray-toggle' || act === 'focus-paper') return 'IT-3';
+    if (act === 'cat-toggle' || act === 'tile' || act === 'add-confirm' || act === 'add-sugg' ||
+        act === 'add-open' || act === 'show-all' || act === 'info') return 'IT-1';
+    // Adjuntar/quitar papers es una precondición compartida, no una tarea evaluable.
+    if (act === 'attach' || act === 'detach' || act === 'detach-all') return 'IT-0';
+    return null;
+  }
+
+  function openTask(id, t) {
+    var info = taskById(id) || taskById('IT-0');
+    if (!info) return null;
+    if (state.currentTask && state.currentTask.id === info.id) return state.currentTask;
+    closeTask(t);
+    state.currentTask = {
+      id: info.id,
+      name: info.name,
+      start: Math.max(0, Math.round(t)),
+      end: null,
+      auto: !state.taskMode,
+      eventIds: []
+    };
+    state.tasks.push(state.currentTask);
+    return state.currentTask;
+  }
+
+  function closeTask(t) {
+    var task = state.currentTask;
+    if (!task) return;
+    task.end = Math.max(task.start + 1, Math.round(t));
+    state.currentTask = null;
+  }
+
+  function actionLabel(el) {
+    if (!el) return null;
+    var node = el.closest('[data-node]');
+    var title = node ? node.querySelector('.r-title, h3, h4') : null;
+    var text = (
+      el.getAttribute('aria-label') ||
+      el.getAttribute('title') ||
+      (title && title.textContent) ||
+      el.textContent ||
+      ''
+    ).trim().replace(/\s+/g, ' ');
+    return text ? text.slice(0, 120) : null;
+  }
+
+  function recordAction(el, kind, extra) {
+    if (!state.on || state.calibrating || !state.session) return;
+    if (!el || !el.closest) return;
+    if (el.closest('.gaze-wrap, .gaze-bubble-wrap, .gaze-task-wrap, .gaze-heat-wrap, .gaze-calib, .gaze-heat')) return;
+    var meta = extra || {};
+    meta.id = 'e' + (++state.eventSeq);
+    meta.t = Math.max(0, Date.now() - state.session.startedAt);
+    meta.type = 'action';
+    meta.action = kind;
+    meta.act = el.getAttribute ? (el.getAttribute('data-act') || null) : null;
+    meta.actionId = el.getAttribute ? (el.getAttribute('data-action') || null) : null;
+    meta.label = actionLabel(el);
+    meta.region = regionFor(el);
+    meta.layout = captureLayout();
+    meta.view = readView();
+    meta.snapshotT = null;
+
+    var inferred = state.taskMode || inferTask(meta);
+    if (inferred) {
+      if (!state.currentTask || state.currentTask.id !== inferred) openTask(inferred, meta.t);
+    } else if (!state.currentTask) {
+      openTask('IT-0', meta.t);
+    }
+    if (state.currentTask) {
+      meta.taskId = state.currentTask.id;
+      meta.taskName = state.currentTask.name;
+      state.currentTask.eventIds.push(meta.id);
+      state.currentTask.end = meta.t;
+    }
+    state.events.push(meta);
+    state.lastActionAt = Date.now();
+    scheduleSnapshot(550, meta);
+  }
+
+  function collectCSS() {
+    var out = [];
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      var sheet = document.styleSheets[i];
+      try {
+        var rules = sheet.cssRules;
+        if (!rules) continue;
+        var text = '';
+        for (var j = 0; j < rules.length; j++) text += rules[j].cssText + '\n';
+        if (text) out.push(text);
+      } catch (err) {
+        // Hojas externas (por ejemplo, Google Fonts) no son accesibles.
+      }
+    }
+    return out.join('\n');
+  }
+
+  function serializeBody() {
+    var clone = document.body.cloneNode(true);
+    clone.querySelectorAll('script, .gaze-layer, .gaze-toast, .gaze-heat, .gaze-calib').forEach(function (node) {
+      node.remove();
+    });
+    var live = document.body.querySelectorAll('input, textarea, select');
+    var copy = clone.querySelectorAll('input, textarea, select');
+    for (var i = 0; i < live.length && i < copy.length; i++) {
+      try {
+        if (live[i].tagName === 'TEXTAREA') copy[i].textContent = live[i].value;
+        else if (live[i].tagName === 'SELECT') {
+          Array.prototype.forEach.call(copy[i].options, function (opt, k) {
+            opt.selected = live[i].options[k] && live[i].options[k].selected;
+          });
+        } else {
+          copy[i].setAttribute('value', live[i].value);
+        }
+      } catch (err) {}
+    }
+    var id = state.session ? state.session.id : 'session';
+    var bodyClass = document.body.className || '';
+    var bodyStyle = document.body.getAttribute('style') || '';
+    var W = Math.max(1, window.innerWidth);
+    var H = Math.max(1, window.innerHeight);
+    return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=' + W + ', initial-scale=1">' +
+      '<link rel="preconnect" href="https://fonts.googleapis.com">' +
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">' +
+      '<link rel="stylesheet" href="/gaze-sessions/' + id + '-ui.css">' +
+      '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F4F3F7}' +
+      'body{position:relative}' +
+      '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' +
+      '</style></head><body class="' + bodyClass + '" style="' + bodyStyle + '">' +
+      clone.innerHTML + '</body></html>';
+  }
+
+  function captureSnapshot(force, meta) {
+    if (!state.on || state.calibrating || !state.session) return;
+    if (typeof document.hidden !== 'undefined' && document.hidden) return;
+    var now = Date.now();
+    if (!force && now - state.lastSnapshotAt < 1000) return;
+    if (state.snapshots.length >= MAX_SNAPSHOTS) return;
+    state.lastSnapshotAt = now;
+    if (!state.session.css) state.session.css = collectCSS();
+    var t = now - state.session.startedAt;
+    var html;
+    try {
+      html = serializeBody();
+    } catch (err) {
+      console.warn('[gaze] No se pudo serializar el estado de la página', err);
+      return;
+    }
+    var snapshot = {
+      id: 's' + state.snapshots.length,
+      t: t,
+      type: 'dom',
+      html: html,
+      width: Math.max(1, window.innerWidth),
+      height: Math.max(1, window.innerHeight),
+      capture: 'viewport',
+      layout: captureLayout(),
+      view: readView(),
+      ui: uiSnapshot(),
+      action: meta ? meta.action : 'tick',
+      act: meta ? meta.act : null,
+      label: meta ? meta.label : 'Estado periódico',
+      eventId: meta ? meta.id : null,
+      taskId: meta ? meta.taskId : (state.currentTask ? state.currentTask.id : null),
+      taskName: meta ? meta.taskName : (state.currentTask ? state.currentTask.name : null)
+    };
+    state.snapshots.push(snapshot);
+    if (meta) meta.snapshotT = t;
+    if (state.snapshots.length > MAX_SNAPSHOTS) state.snapshots.shift();
+  }
+
+  function scheduleSnapshot(delay, meta) {
     if (!state.on || state.calibrating) return;
     if (state.snapshotTimer) clearTimeout(state.snapshotTimer);
     state.snapshotTimer = setTimeout(function () {
       state.snapshotTimer = null;
-      captureSnapshot(true);
+      captureSnapshot(true, meta);
     }, delay || 600);
   }
 
   function startSnapshotLoop() {
     if (state.snapshotInterval) clearInterval(state.snapshotInterval);
     state.snapshotInterval = setInterval(function () {
+      if (Date.now() - state.lastActionAt < 3000) return;
       captureSnapshot(false);
-    }, 6000);
+    }, SNAPSHOT_TICK_MS);
+    if (state.uiInterval) clearInterval(state.uiInterval);
+    state.uiInterval = setInterval(watchUIState, 1200);
   }
 
   function stopSnapshotLoop() {
     if (state.snapshotInterval) {
       clearInterval(state.snapshotInterval);
       state.snapshotInterval = null;
+    }
+    if (state.uiInterval) {
+      clearInterval(state.uiInterval);
+      state.uiInterval = null;
     }
     if (state.snapshotTimer) {
       clearTimeout(state.snapshotTimer);
@@ -395,7 +635,7 @@
 
   function beginSession() {
     state.session = {
-      id: 'g' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      id: 'sesion-' + Math.random().toString(36).slice(2, 8),
       model: 'webgazer-ridge-v1',
       startedAt: Date.now(),
       endedAt: null,
@@ -405,11 +645,20 @@
       question: (document.querySelector('.question') || {}).textContent || null,
       layout: captureLayout(),
       view: readView(),
+      taskMode: state.taskMode || 'auto',
+      taskVersion: '3tareas-v1',
       lastAt: 0,
       points: []
     };
     state.snapshots = [];
+    state.events = [];
+    state.tasks = [];
+    state.currentTask = null;
+    state.eventSeq = 0;
+    state.lastUiKey = stateSignature();
+    state.capturedUiKey = state.lastUiKey;
     state.lastSnapshotAt = 0;
+    if (state.taskMode) openTask(state.taskMode, 0);
     startSnapshotLoop();
     scheduleSnapshot(800);
   }
@@ -436,6 +685,7 @@
       node: info.node,
       nodeTitle: info.nodeTitle,
       element: info.element,
+      taskId: state.currentTask ? state.currentTask.id : null,
       view: readView()
     });
   }
@@ -451,14 +701,34 @@
     }
     s.endedAt = Date.now();
     s.duration = s.endedAt - s.startedAt;
+    delete s.startedAt;
+    delete s.endedAt;
     s.layoutEnd = captureLayout();
     s.viewEnd = readView();
+    closeTask(s.duration);
     s.snapshots = state.snapshots.slice();
+    s.events = state.events.slice();
+    s.tasks = state.tasks.slice();
 
-    // En localStorage no se guardan las imágenes: solo sus tiempos.
+    // En localStorage no se guardan las imágenes: solo sus metadatos.
     var localSession = Object.assign({}, s);
     localSession.snapshots = (s.snapshots || []).map(function (snap) {
-      return { t: snap.t };
+      return {
+        t: snap.t,
+        layout: snap.layout,
+        view: snap.view,
+        width: snap.width,
+        height: snap.height,
+        capture: snap.capture,
+        scale: snap.scale,
+        ui: snap.ui,
+        action: snap.action,
+        act: snap.act,
+        label: snap.label,
+        eventId: snap.eventId,
+        taskId: snap.taskId,
+        taskName: snap.taskName
+      };
     });
     sessions.push(localSession);
     if (sessions.length > MAX_SESSIONS) sessions = sessions.slice(-MAX_SESSIONS);
@@ -575,7 +845,7 @@
       state.on = true;
       setToggle(true, false);
       showCalibration();
-      toast('Cámara activa. Calibra la mirada con los 35 puntos.', 'info', 5000);
+      toast('Cámara activa. Calibra la mirada con los 20 puntos.', 'info', 5000);
     } catch (err) {
       console.error('[gaze] Error al iniciar WebGazer', err);
       state.starting = false;
@@ -586,12 +856,12 @@
     }
   }
 
-  function formatDate(ts) {
-    try {
-      return new Date(ts).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
-    } catch (err) {
-      return new Date(ts).toLocaleString();
-    }
+  function sessionLabel(session, index) {
+    if (!session) return 'Sesión';
+    if (session.label) return session.label;
+    if (session.order) return 'Sesión ' + String(session.order).padStart(2, '0');
+    if (index != null) return 'Sesión ' + String(index + 1).padStart(2, '0');
+    return 'Sesión ' + String(session.id || '').slice(-4);
   }
 
   function heatColor(t) {
@@ -702,8 +972,8 @@
     if (heatEmpty) heatEmpty.hidden = true;
 
     if (heatMeta) {
-      var dur = session.duration || ((session.endedAt || Date.now()) - session.startedAt) || 0;
-      heatMeta.textContent = formatDate(session.startedAt) + ' · ' +
+      var dur = session.duration || 0;
+      heatMeta.textContent = sessionLabel(session) + ' · ' +
         Math.max(1, Math.round(dur / 1000)) + ' s · ' +
         session.points.length + ' puntos';
     }
@@ -729,8 +999,8 @@
     sessions.forEach(function (s, i) {
       var opt = document.createElement('option');
       opt.value = String(i);
-      var dur = s.duration || ((s.endedAt || s.startedAt) - s.startedAt) || 0;
-      opt.textContent = formatDate(s.startedAt) + ' · ' +
+      var dur = s.duration || 0;
+      opt.textContent = sessionLabel(s, i) + ' · ' +
         Math.max(1, Math.round(dur / 1000)) + ' s · ' + s.points.length + ' pts';
       heatSelect.appendChild(opt);
     });
@@ -835,11 +1105,63 @@
     });
   }
 
-  ['click', 'keydown', 'change', 'drop'].forEach(function (type) {
-    document.addEventListener(type, function () {
-      if (state.on && !state.calibrating) scheduleSnapshot(650);
-    }, true);
-  });
+  if (taskSelect) {
+    state.taskMode = taskSelect.value || '';
+    taskSelect.addEventListener('change', function () {
+      state.taskMode = taskSelect.value || '';
+      if (!state.session) return;
+      var t = Date.now() - state.session.startedAt;
+      closeTask(t);
+      if (state.taskMode) openTask(state.taskMode, t);
+      var ev = {
+        id: 'e' + (++state.eventSeq),
+        t: t,
+        type: 'task-change',
+        action: 'task',
+        act: null,
+        label: state.taskMode ? ('Tarea ' + state.taskMode) : 'Tarea automática',
+        region: 'Barra superior',
+        taskId: state.currentTask ? state.currentTask.id : null,
+        taskName: state.currentTask ? state.currentTask.name : null
+      };
+      state.events.push(ev);
+      scheduleSnapshot(250, ev);
+    });
+  }
+
+  document.addEventListener('click', function (event) {
+    if (!state.on || state.calibrating) return;
+    var target = event.target.closest('[data-act]');
+    if (target) {
+      recordAction(target, 'click');
+      return;
+    }
+    if (event.target.closest('.app') &&
+        !event.target.closest('.gaze-wrap, .gaze-bubble-wrap, .gaze-task-wrap, .gaze-heat-wrap, .gaze-calib, .gaze-heat')) {
+      scheduleSnapshot(650);
+    }
+  }, true);
+
+  document.addEventListener('submit', function (event) {
+    if (!state.on || state.calibrating) return;
+    if (event.target.closest('.app')) recordAction(event.target, 'submit');
+  }, true);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    if (!state.on || state.calibrating || event.shiftKey) return;
+    if (event.target && event.target.id === 'as-input') recordAction(event.target, 'ask');
+  }, true);
+
+  document.addEventListener('change', function (event) {
+    if (!state.on || state.calibrating) return;
+    if (event.target.closest('.app')) scheduleSnapshot(500);
+  }, true);
+
+  document.addEventListener('drop', function (event) {
+    if (!state.on || state.calibrating) return;
+    if (event.target.closest('.app')) scheduleSnapshot(500);
+  }, true);
 
   if (cancel) {
     cancel.addEventListener('click', function () {

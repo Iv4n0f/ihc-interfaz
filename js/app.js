@@ -1235,7 +1235,7 @@
         '<li><strong>Lee la evidencia.</strong> El número de cada opción indica cuántos papers la tienen. Una rama con 0 papers es un posible vacío de conocimiento.</li>' +
         '<li><strong>Adjunta papers.</strong> Marca la casilla ☐ para llevarlos al asistente. Puedes adjuntar varios y compararlos.</li>' +
         '<li><strong>Pregunta o sintetiza.</strong> Usa la acción principal del asistente o escribe una pregunta. Cada respuesta queda como un nodo conectado a su fuente.</li>' +
-        '<li><strong>Seguimiento ocular (opcional).</strong> Pasa el cursor por el icono de ojo de la barra superior. Permite la cámara y calibra con 35 puntos; el círculo muestra la zona de mirada. Al desactivar se guarda la sesión y puedes ver su mapa de calor.</li>' +
+        '<li><strong>Seguimiento ocular (opcional).</strong> Pasa el cursor por el icono de ojo de la barra superior. Permite la cámara y calibra con 20 puntos; el círculo muestra la zona de mirada. Al desactivar se guarda la sesión y puedes ver su mapa de calor.</li>' +
       '</ol>' +
       '<h3>Atajos de teclado</h3><dl class="kbd-list">' +
         '<dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Deshacer</dd>' +

@@ -7,7 +7,7 @@ const { exec } = require('child_process');
 const PORT = Number(process.env.PORT) || 5173;
 const ROOT = __dirname;
 const SESSION_DIR = path.join(ROOT, 'gaze-sessions');
-const MAX_BODY = 25 * 1024 * 1024; // JSON + PNG en base64
+const MAX_BODY = 60 * 1024 * 1024; // JSON + capturas en base64
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
@@ -68,7 +68,7 @@ async function listSessions() {
       console.warn('No se pudo leer la sesión', file, err.message);
     }
   }
-  sessions.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+  sessions.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || String(a.id).localeCompare(String(b.id)));
   return sessions;
 }
 
@@ -81,6 +81,19 @@ async function saveSession(payload) {
   if (!id) throw new Error('Identificador inválido');
 
   const stored = Object.assign({}, session, { id });
+  try {
+    const previous = await listSessions();
+    const maxOrder = previous
+      .filter(s => s.id !== id)
+      .reduce((max, s) => Math.max(max, Number(s.order) || 0), 0);
+    stored.order = Number(session.order) || maxOrder + 1;
+  } catch (err) {
+    stored.order = Number(session.order) || 1;
+  }
+  stored.label = session.label || ('Sesión ' + String(stored.order).padStart(2, '0'));
+  stored.taskVersion = session.taskVersion || '3tareas-v1';
+  delete stored.startedAt;
+  delete stored.endedAt;
 
   // Limpia capturas anteriores de la misma sesión.
   try {
@@ -105,12 +118,48 @@ async function saveSession(payload) {
     }
   }
 
-  // Capturas reales de la página durante la sesión.
+  // CSS de la interfaz, una sola vez por sesión.
+  let uiCssFile = null;
+  if (typeof session.css === 'string' && session.css.length) {
+    uiCssFile = path.join(SESSION_DIR, id + '-ui.css');
+    await fs.promises.writeFile(uiCssFile, session.css, 'utf8');
+  }
+
+  // Capturas de la página durante la sesión.
   const snapshots = Array.isArray(session.snapshots) ? session.snapshots : [];
   const snapshotMeta = [];
-  for (let i = 0; i < snapshots.length && i < 100; i++) {
+  for (let i = 0; i < snapshots.length && i < 160; i++) {
     const snap = snapshots[i];
-    if (!snap || typeof snap.image !== 'string') continue;
+    if (!snap) continue;
+    const base = {
+      t: Number(snap.t) || 0,
+      width: Number(snap.width) || null,
+      height: Number(snap.height) || null,
+      capture: snap.capture || 'viewport',
+      layout: snap.layout || null,
+      view: snap.view || null,
+      ui: snap.ui || null,
+      action: snap.action || 'tick',
+      act: snap.act || null,
+      label: snap.label || null,
+      eventId: snap.eventId || null,
+      taskId: snap.taskId || null,
+      taskName: snap.taskName || null
+    };
+
+    // Estado DOM: HTML exacto de la interfaz, sin rasterizar.
+    if (typeof snap.html === 'string' && snap.html.length) {
+      const file = id + '-snap-' + String(i).padStart(3, '0') + '.html';
+      await fs.promises.writeFile(path.join(SESSION_DIR, file), snap.html, 'utf8');
+      snapshotMeta.push(Object.assign(base, {
+        type: 'dom',
+        html: 'gaze-sessions/' + file
+      }));
+      continue;
+    }
+
+    // Compatibilidad con capturas raster antiguas.
+    if (typeof snap.image !== 'string') continue;
     const match = snap.image.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
     if (!match) continue;
     const ext = match[1] === 'png' ? 'png' : (match[1] === 'webp' ? 'webp' : 'jpg');
@@ -118,12 +167,14 @@ async function saveSession(payload) {
     if (!buffer.length) continue;
     const file = id + '-snap-' + String(i).padStart(3, '0') + '.' + ext;
     await fs.promises.writeFile(path.join(SESSION_DIR, file), buffer);
-    snapshotMeta.push({
-      t: Number(snap.t) || 0,
+    snapshotMeta.push(Object.assign(base, {
+      type: 'image',
       file: 'gaze-sessions/' + file
-    });
+    }));
   }
   stored.snapshots = snapshotMeta;
+  stored.uiCss = uiCssFile ? 'gaze-sessions/' + id + '-ui.css' : null;
+  delete stored.css;
 
   const jsonFile = path.join(SESSION_DIR, id + '.json');
   await fs.promises.writeFile(jsonFile, JSON.stringify(stored, null, 2), 'utf8');
@@ -139,7 +190,7 @@ async function saveSession(payload) {
 async function deleteSession(id) {
   const safe = safeId(id);
   if (!safe) throw new Error('Identificador inválido');
-  for (const ext of ['.json', '.png']) {
+  for (const ext of ['.json', '.png', '-ui.css']) {
     try {
       await fs.promises.unlink(path.join(SESSION_DIR, safe + ext));
     } catch (err) {
@@ -175,6 +226,24 @@ const server = http.createServer(async (req, res) => {
       const payload = await readJsonBody(req);
       const files = await saveSession(payload);
       sendJson(res, 200, { ok: true, files });
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message });
+    }
+    return;
+  }
+
+  if (urlPath.startsWith('/api/gaze/sessions/') && req.method === 'PATCH') {
+    try {
+      const id = safeId(urlPath.slice('/api/gaze/sessions/'.length));
+      if (!id) throw new Error('Identificador inválido');
+      const payload = await readJsonBody(req);
+      if (!payload || !Array.isArray(payload.tasks)) throw new Error('Tareas inválidas');
+      const file = path.join(SESSION_DIR, id + '.json');
+      const raw = await fs.promises.readFile(file, 'utf8');
+      const session = JSON.parse(raw);
+      session.tasks = payload.tasks;
+      await fs.promises.writeFile(file, JSON.stringify(session, null, 2), 'utf8');
+      sendJson(res, 200, { ok: true, id, tasks: session.tasks.length });
     } catch (err) {
       sendJson(res, 400, { ok: false, error: err.message });
     }
