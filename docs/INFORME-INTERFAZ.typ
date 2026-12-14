@@ -290,8 +290,6 @@ El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en
 
 #evidence("bitacora/04-app-popup-foco.png", "Antes: el aviso quedaba pegado al nodo y dependía del scroll.")
 #evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado, con scrim, foco visible y acciones accesibles.")
-#evidence("bitacora/06-viewer-dialogo.png", "El visor conserva el diálogo de reinicio dentro del estado capturado.")
-#evidence("bitacora/07-viewer-popup.png", "El visor conserva el popup de añadir rama dentro del estado capturado.")
 
 === 3.3 Comparativas de tamaño adaptable
 

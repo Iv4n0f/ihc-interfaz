@@ -60,11 +60,6 @@ El cambio muestra el aviso centrado en la pantalla sobre un scrim, mueve el foco
 
 ![Después: popup centrado y enfocado](bitacora/05-app-popup-centrado.png)
 
-**Evidencia de integridad del visor.** El visor conserva los diálogos y popups capturados dentro del estado de la interfaz.
-
-![Diálogo de reinicio conservado en el visor](bitacora/06-viewer-dialogo.png)
-
-![Popup de añadir rama conservado en el visor](bitacora/07-viewer-popup.png)
 
 ## 3. Comparativas de tamaño adaptable
 

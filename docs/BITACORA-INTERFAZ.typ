@@ -76,8 +76,6 @@ El cambio muestra el aviso centrado en la pantalla sobre un scrim, mueve el foco
 #evidence("bitacora/01-sesion-01-divergencia.png", "Sesión 01: estado de divergencia.")
 #evidence("bitacora/04-app-popup-foco.png", "Antes: aviso pegado al nodo.")
 #evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado y enfocado.")
-#evidence("bitacora/06-viewer-dialogo.png", "El visor conserva el diálogo de reinicio dentro del estado capturado.")
-#evidence("bitacora/07-viewer-popup.png", "El visor conserva el popup de añadir rama dentro del estado capturado.")
 
 == 3. Comparativas de tamaño adaptable
 
