@@ -43,6 +43,7 @@ No hay llamadas reales a una IA ni a Semantic Scholar.
 
 - `docs/HTA-INTERFAZ.md` · HTA de interfaz con 3 tareas evaluables y variantes IT-2.1/IT-2.2.
 - `docs/HTA-INTERFAZ.pdf` · versión PDF del HTA.
+- `docs/INFORME-INTERFAZ.typ` / `.pdf` · HTA corregido, tiempos por sesión, flujos con mapas de calor y bitácora resumida.
 - `docs/BITACORA-INTERFAZ.md` · bitácora cronológica de cambios de interfaz, sin fechas.
 - `docs/BITACORA-INTERFAZ.pdf` · versión Typst con la tabla de evidencias y capturas.
 - `docs/bitacora/` · capturas usadas como evidencia.
