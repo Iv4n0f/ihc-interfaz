@@ -25,12 +25,12 @@ Para detenerlo, cierra la ventana negra (o Ctrl+C).
     - **línea de tiempo de estados y acciones**: cada captura es un estado de la página (incluye zoom, popups, diálogos y bandeja) y cada acción queda marcada; puedes hacer clic, arrastrar o usar «Acción ◀ / Acción ▶» para recorrerla;
     - **franja de estados bajo el slider**: muestra qué captura corresponde a cada tramo, con su tarea, zoom y popup/diálogo;
     - **heatmap del intervalo** y **heatmap total** generados con **heatmap.js (h337)** sobre la captura real del estado seleccionado, con opción de limitar los puntos al estado actual;
-    - **análisis temporal por tarea**: selector de tarea, intervalo manual, ventana ±5 s, duración, tiempo de mirada, zona dominante y estados cubiertos por tarea;
+    - **análisis temporal por tarea**: el heatmap arranca con una ventana automática de 10 s alrededor del instante seleccionado; también puedes elegir una tarea, la sesión completa o definir inicio/fin manuales. Muestra duración, tiempo de mirada, zona dominante y estados cubiertos;
     - **anotación manual de tareas**: mueve el tiempo, fija «Inicio aquí» y «Fin aquí», elige IT-1, IT-2.1, IT-2.2 o IT-3 y pulsa «Asignar tarea». La aproximación automática es solo una base editable; las tareas manuales se guardan en el JSON de la sesión;
     - resumen, zonas y elementos más vistos, recorrido de mirada del intervalo y tabla de muestras con tiempo/tarea/zona/elemento/estado/coordenadas;
     - descarga de JSON/PNG y borrado de la sesión.
 
-    Los estados se guardan como **HTML + CSS exacto de la interfaz**, no como imágenes. El calor del visor se genera con **heatmap.js**. El visor precarga los estados en iframes ocultos y cachea los heatmaps para que el slider no recargue la interfaz al desplazarse. No depende de la estructura DOM actual: usa el HTML/CSS y los metadatos guardados en cada sesión, de modo que la interfaz puede seguir cambiando sin romper el análisis.
+    Los estados se guardan como **HTML + CSS exacto de la interfaz**, no como imágenes. El calor del visor se genera con **heatmap.js**. El visor precarga los estados en una ventana de iframes y cachea los heatmaps para que el slider no recargue la interfaz al desplazarse. Cada estado conserva popups, diálogos y scrims tal como estaban en la captura. No depende de la estructura DOM actual: usa el HTML/CSS y los metadatos guardados en cada sesión, de modo que la interfaz puede seguir cambiando sin romper el análisis.
 
 El botón ↻ de la barra superior reinicia la demostración.
 

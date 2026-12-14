@@ -78,8 +78,9 @@
     samplesLimit: 100,
     time: 0,
     baseIndex: -1,
-    interval: { start: 0, end: 0, label: 'Sesión completa', taskId: '' },
+    interval: { start: 0, end: 0, label: 'Automático ±5 s', taskId: '', mode: 'auto' },
     selectedTaskId: '',
+    autoAnchor: -1,
     playing: false,
     raf: null,
     lastTs: 0,
@@ -355,11 +356,11 @@
     state.samplesLimit = 100;
     if (el.intervalStateOnly) el.intervalStateOnly.checked = true;
     if (el.totalStateOnly) el.totalStateOnly.checked = false;
-    state.time = 0;
-    state.baseIndex = state.session.snapshots.length ? 0 : -1;
-    state.selectedTaskId = state.session.tasks.length ? state.session.tasks[0].uid : '';
-    setIntervalFromTask(state.selectedTaskId, true);
-    state.time = bestSnapshotTime(state.interval.start, state.interval.end);
+    state.time = state.session.snapshots.length ? state.session.snapshots[0].t : 0;
+    state.selectedTaskId = '';
+    state.autoAnchor = -1;
+    state.interval = { start: 0, end: state.session.duration || 1, label: 'Automático ±5 s', taskId: '', mode: 'auto' };
+    syncAutoInterval(state.time, true);
     state.baseIndex = snapshotIndexAt(state.time);
     renderList();
     if (el.detail) el.detail.hidden = false;
@@ -641,18 +642,21 @@
     var duration = state.session.duration || 1;
     if (!taskId || taskId === 'ALL') {
       state.selectedTaskId = '';
-      state.interval = { start: 0, end: duration, label: 'Sesión completa', taskId: '' };
+      state.autoAnchor = -1;
+      state.interval = { start: 0, end: duration, label: 'Sesión completa', taskId: '', mode: 'session' };
     } else {
       var task = state.session.tasks.filter(function (t) { return t.uid === taskId; })[0];
       if (!task) {
-        state.interval = { start: 0, end: duration, label: 'Sesión completa', taskId: '' };
+        state.interval = { start: 0, end: duration, label: 'Sesión completa', taskId: '', mode: 'session' };
       } else {
         state.selectedTaskId = task.uid;
+        state.autoAnchor = -1;
         state.interval = {
           start: clamp(task.start, 0, duration),
           end: clamp(task.end, 0, duration),
           label: task.id + ' · ' + task.name,
-          taskId: task.uid
+          taskId: task.uid,
+          mode: 'task'
         };
         if (state.interval.end <= state.interval.start) state.interval.end = Math.min(duration, state.interval.start + 1);
       }
@@ -745,17 +749,25 @@
   function renderTaskSelect() {
     if (!el.taskSelect || !state.session) return;
     el.taskSelect.innerHTML = '';
+    var auto = document.createElement('option');
+    auto.value = '__auto';
+    auto.textContent = 'Automático · ventana de 10 s';
+    el.taskSelect.appendChild(auto);
     var all = document.createElement('option');
     all.value = '';
     all.textContent = 'Sesión completa';
     el.taskSelect.appendChild(all);
+    var manual = document.createElement('option');
+    manual.value = '__manual';
+    manual.textContent = 'Intervalo manual';
+    el.taskSelect.appendChild(manual);
     state.session.tasks.forEach(function (task) {
       var opt = document.createElement('option');
       opt.value = task.uid;
       opt.textContent = task.id + ' · ' + task.name + ' · ' + formatDuration(task.end - task.start) + (task.auto ? ' · auto' : '');
       el.taskSelect.appendChild(opt);
     });
-    el.taskSelect.value = state.selectedTaskId || '';
+    el.taskSelect.value = state.interval.mode === 'auto' ? '__auto' : state.interval.mode === 'manual' || state.interval.mode === 'window' ? '__manual' : (state.selectedTaskId || '');
   }
 
   function renderTaskTable() {
@@ -935,11 +947,33 @@
 
   /* ---------------- Tiempo y reproducción ---------------- */
 
+  function syncAutoInterval(t, force) {
+    if (!state.session || state.interval.mode !== 'auto') return false;
+    var duration = state.session.duration || 1;
+    var anchor = Math.floor((t || 0) / 1000);
+    if (!force && state.autoAnchor === anchor) return false;
+    state.autoAnchor = anchor;
+    var span = Math.min(10000, duration);
+    var start = clamp(anchor * 1000 - span / 2, 0, Math.max(0, duration - span));
+    var end = Math.min(duration, start + span);
+    if (Math.abs(start - state.interval.start) < 1 && Math.abs(end - state.interval.end) < 1) return false;
+    state.interval = {
+      start: start,
+      end: end,
+      label: 'Automático · ventana ' + formatDuration(span),
+      taskId: '',
+      mode: 'auto'
+    };
+    return true;
+  }
+
   function setTime(t, opts) {
     if (!state.session) return;
     var duration = state.session.duration || 1;
     t = clamp(t || 0, 0, duration);
     state.time = t;
+    var autoChanged = syncAutoInterval(t);
+    if (autoChanged) updateIntervalUI();
     var idx = snapshotIndexAt(t);
     var changed = idx !== state.baseIndex;
     state.baseIndex = idx;
@@ -951,7 +985,7 @@
     updateStageSnapshot(snap);
     updateGazePoint(t);
     updateStageLabels(snap);
-    if (changed) {
+    if (changed || autoChanged) {
       drawStageHeat();
       drawHeatCards();
       drawStateStrip();
@@ -1562,7 +1596,7 @@
     if (end <= start) end = Math.min(duration, start + 1);
     state.interval.start = start;
     state.interval.end = end;
-    if (el.taskSelect) el.taskSelect.value = state.selectedTaskId || '';
+    if (el.taskSelect) el.taskSelect.value = state.interval.mode === 'auto' ? '__auto' : state.interval.mode === 'manual' || state.interval.mode === 'window' ? '__manual' : (state.selectedTaskId || '');
     [el.intervalStart, el.timeSlider].forEach(function (slider) {
       if (slider) slider.max = String(Math.round(duration));
     });
@@ -2178,6 +2212,20 @@
   if (el.taskSelect) {
     el.taskSelect.addEventListener('change', function () {
       stopPlayback();
+      if (el.taskSelect.value === '__auto') {
+        state.interval.mode = 'auto';
+        state.autoAnchor = -1;
+        syncAutoInterval(state.time, true);
+        refreshAnalysis();
+        return;
+      }
+      if (el.taskSelect.value === '__manual') {
+        state.interval.mode = 'manual';
+        state.interval.label = 'Intervalo manual';
+        state.autoAnchor = -1;
+        refreshAnalysis();
+        return;
+      }
       setIntervalFromTask(el.taskSelect.value, false);
       var task = taskForInterval();
       state.time = task ? bestSnapshotTime(task.start, task.end) : state.interval.start;
@@ -2190,6 +2238,8 @@
       var v = Number(el.intervalStart.value);
       state.interval.start = Math.min(v, state.interval.end - 100);
       state.interval.label = 'Intervalo manual';
+      state.interval.mode = 'manual';
+      state.autoAnchor = -1;
       state.selectedTaskId = '';
       if (el.taskSelect) el.taskSelect.value = '';
       refreshAnalysis();
@@ -2200,6 +2250,8 @@
       var v = Number(el.intervalEnd.value);
       state.interval.end = Math.max(v, state.interval.start + 100);
       state.interval.label = 'Intervalo manual';
+      state.interval.mode = 'manual';
+      state.autoAnchor = -1;
       state.selectedTaskId = '';
       if (el.taskSelect) el.taskSelect.value = '';
       refreshAnalysis();
@@ -2224,7 +2276,8 @@
         start: clamp(state.time - 5000, 0, duration),
         end: clamp(state.time + 5000, 0, duration),
         label: 'Ventana ±5 s',
-        taskId: ''
+        taskId: '',
+        mode: 'window'
       };
       refreshAnalysis();
     });
@@ -2238,6 +2291,8 @@
     el.markStart.addEventListener('click', function () {
       state.interval.start = clamp(state.time, 0, state.interval.end - 300);
       state.interval.label = 'Intervalo manual';
+      state.interval.mode = 'manual';
+      state.autoAnchor = -1;
       state.selectedTaskId = '';
       refreshAnalysis();
     });
@@ -2246,6 +2301,8 @@
     el.markEnd.addEventListener('click', function () {
       state.interval.end = clamp(state.time, state.interval.start + 300, state.session.duration);
       state.interval.label = 'Intervalo manual';
+      state.interval.mode = 'manual';
+      state.autoAnchor = -1;
       state.selectedTaskId = '';
       refreshAnalysis();
     });
