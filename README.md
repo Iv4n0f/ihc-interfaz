@@ -37,7 +37,7 @@ El botón ↻ de la barra superior reinicia la demostración.
 ## Importante
 
 Los 18 papers, autores, revistas, DOI y respuestas de la IA son **ficticios** (simulación tipo Mago de Oz).
-No hay llamadas reales a una IA ni a Semantic Scholar.
+No hay llamadas reales a una IA.
 
 ## Documentación
 

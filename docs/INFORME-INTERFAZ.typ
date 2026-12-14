@@ -35,7 +35,7 @@
 
 #v(0.4em)
 #block(fill: luma(246), stroke: 0.4pt + luma(205), inset: 9pt, radius: 4pt)[
-  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor. 3) Resumen de los tres cambios de interfaz implementados.
+  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor. 3) Lectura transversal de los cinco flujos. 4) Resumen de los tres cambios de interfaz implementados.
 ]
 
 #pagebreak()
@@ -256,7 +256,7 @@ Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estan
 *Cómo cumple las tareas:*
 - En IT-1 abre la categoría «Diseño del estudio», elige la ruta, confirma la rama y adjunta Smith 2024, Kim 2024 y Zhang 2023.
 - En IT-2.2 ejecuta «Comparar y sintetizar 3 papers». Más adelante vuelve a la comparativa, quita Kim 2024, deshace el descarte, la quita de nuevo y elimina ramas sobrantes.
-- En IT-2.1 pregunta «¿Qué falta investigar?», consulta la búsqueda simulada en Semantic Scholar y más tarde pregunta «¿Qué mide cada prueba?».
+- En IT-2.1 pregunta «¿Qué falta investigar?», consulta la procedencia de la información y más tarde pregunta «¿Qué mide cada prueba?».
 - No utiliza IT-3 en esta sesión.
 
 *Mapa de calor:* en el estado de 180,0 s el heatmap se concentra en la tabla comparativa de tres fuentes y en los nodos de respuesta del asistente; la navegación de categorías queda en segundo plano.
@@ -334,36 +334,7 @@ Finalmente, en IT-3, la mirada se concentra en la bandeja de Guardados y en las 
 
 #pagebreak()
 
-== 3. Bitácora resumida de cambios
-
-Esta sección resume los tres cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
-
-=== 3.1 Nodos movibles y organización manual del lienzo
-
-En las dos primeras sesiones el layout era automático. Ahora solo se pueden arrastrar los nodos creados a partir de papers: respuestas, respuestas a preguntas y comparativas. Los papers, la raíz y las ramas de categorías permanecen estáticos. La posición manual se conserva y se actualizan conexiones y minimapa. El layout automático también usa más columnas horizontales antes de apilar en vertical.
-
-#evidence("bitacora/03-app-nodo-movido.png", "Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.")
-
-=== 3.2 Enfoque y centralidad del popup de divergencia
-
-El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en la pantalla sobre un scrim. Recibe el foco al aparecer, se anuncia como `alertdialog`, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.
-
-#evidence("bitacora/04-app-popup-foco.png", "Antes: el aviso quedaba pegado al nodo y dependía del scroll.")
-#evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado, con scrim, foco visible y acciones accesibles.")
-
-=== 3.3 Comparativas de tamaño adaptable
-
-La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo 380 px y máximo 1360 px. La tabla usa layout fijo y celdas compactas que ajustan el texto, sin scroll horizontal interno; el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
-
-#evidence("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: tabla comparativa recortada con barras internas.")
-#evidence("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap de Sesión 05: la mirada se concentra en la barra de desplazamiento.")
-#evidence("bitacora/cambio_sin_scrollbars_internodo_pendiente_de_pruebas_con_usuarios.png", "Después: comparativa completa sin scrollbars internas.")
-
-#pagebreak()
-
-#pagebreak()
-
-== 4. Lectura transversal de los cinco flujos
+== 3. Lectura transversal de los cinco flujos
 
 Los cinco usuarios muestran un patrón común: cuando exploran, miran categorías y ramas; cuando consultan, miran respuestas y fuentes; cuando comparan, miran la tabla y la síntesis; cuando guardan, miran la bandeja de guardados. La diferencia principal está en el orden en que recorren las tareas, en cuántas veces vuelven a una tarea anterior y en qué tareas deciden no usar.
 
@@ -379,3 +350,30 @@ Los cinco usuarios muestran un patrón común: cuando exploran, miran categoría
 )
 
 En los cinco casos, el mapa de calor debe leerse siempre relativo al estado de la página capturado. El cambio de comparativas adaptables busca que la atención en IT-2.2 se dirija al contenido de la tabla y no a su barra de desplazamiento.
+
+#pagebreak()
+
+== 4. Bitácora resumida de cambios
+
+Esta sección resume los tres cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
+
+=== 4.1 Nodos movibles y organización manual del lienzo
+
+En las dos primeras sesiones el layout era automático. Ahora solo se pueden arrastrar los nodos creados a partir de papers: respuestas, respuestas a preguntas y comparativas. Los papers, la raíz y las ramas de categorías permanecen estáticos. La posición manual se conserva y se actualizan conexiones y minimapa. El layout automático también usa más columnas horizontales antes de apilar en vertical.
+
+#evidence("bitacora/03-app-nodo-movido.png", "Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.")
+
+=== 4.2 Enfoque y centralidad del popup de divergencia
+
+El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en la pantalla sobre un scrim. Recibe el foco al aparecer, se anuncia como `alertdialog`, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.
+
+#evidence("bitacora/04-app-popup-foco.png", "Antes: el aviso quedaba pegado al nodo y dependía del scroll.")
+#evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado, con scrim, foco visible y acciones accesibles.")
+
+=== 4.3 Comparativas de tamaño adaptable
+
+La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo 380 px y máximo 1360 px. La tabla usa layout fijo y celdas compactas que ajustan el texto, sin scroll horizontal interno; el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
+
+#evidence("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: tabla comparativa recortada con barras internas.")
+#evidence("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap de Sesión 05: la mirada se concentra en la barra de desplazamiento.")
+#evidence("bitacora/cambio_sin_scrollbars_internodo_pendiente_de_pruebas_con_usuarios.png", "Después: comparativa completa sin scrollbars internas.")

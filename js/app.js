@@ -149,9 +149,7 @@
   function renderStats() {
     var gaps = state.nodes.filter(function (n) { return n.type === 'cat' && papersFor(n.filters).length === 0; }).length;
     el.stats.innerHTML =
-      '<button type="button" class="stat stat-btn stat-source" data-act="search-info" title="Ver la búsqueda simulada en Semantic Scholar">' +
-        icon('search', 13) + '<span>Semantic Scholar</span></button>' +
-      '<span class="stat stat-papers" title="Papers recuperados en la búsqueda">' + icon('file', 13) + '<strong>' + fmt(TI.papers.length) + '</strong> papers</span>' +
+      '<span class="stat stat-papers" title="Papers disponibles">' + icon('file', 13) + '<strong>' + fmt(TI.papers.length) + '</strong> papers</span>' +
       (gaps ? '<span class="stat gap-stat" title="Ramas sin papers: posibles vacíos de conocimiento">' + icon('alert', 13) + '<strong>' + fmt(gaps) + '</strong> ' + (gaps === 1 ? 'vacío' : 'vacíos') + '</span>' : '');
   }
 
@@ -1426,13 +1424,6 @@
         showToast('Demostración reiniciada', false, 'info'); announce('Exploración reiniciada.');
       });
   }
-  function searchInfo() {
-    return '<h3>Búsqueda de la demostración</h3>' +
-      '<p class="pop-note">La pregunta se tradujo a una consulta simulada en <strong>' + esc(TI.SEARCH.source) + '</strong>:</p>' +
-      '<p class="b-quote" style="font-size:12px">' + esc(TI.SEARCH.query) + '</p>' +
-      '<dl class="b-kv" style="margin-top:10px"><dt>Fuente</dt><dd>' + esc(TI.SEARCH.source) + '</dd><dt>Papers</dt><dd>' + fmt(TI.papers.length) + ' resultados</dd><dt>Estado</dt><dd>Datos ficticios de prototipo</dd></dl>' +
-      '<p class="pop-note">Los filtros del lienzo se aplican sobre estos ' + fmt(TI.papers.length) + ' papers. Los conteos de cada categoría te ayudan a detectar vacíos.</p>';
-  }
   function targetBlocked(payload, targetId) {
     var t = node(targetId);
     if (!t) return true;
@@ -1711,7 +1702,6 @@
       case 'layout-reset': resetNodeLayout(); break;
       case 'reset': openResetDialog(); break;
       case 'help': openHelp(); break;
-      case 'search-info': openPopover(t, searchInfo()); break;
       case 'dialog-close': closeDialog(); break;
       case 'dialog-confirm':
         var confirmFn = ui.dialogConfirm;
