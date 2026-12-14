@@ -1217,15 +1217,21 @@
     var total = session.snapshots.length;
     if (!total) return;
     var center = Math.max(0, Math.min(total - 1, centerIndex || 0));
-    var start = Math.max(0, center - 8);
-    var end = Math.min(total - 1, center + 8);
+    // Sesiones de hasta 100 estados se precargan completas; las mayores usan una ventana de ±32 estados.
+    var radius = total <= 100 ? total : 32;
+    var start = Math.max(0, center - radius);
+    var end = Math.min(total - 1, center + radius);
     if (state.stageWindowStart === start && state.stageWindowEnd === end && state.stageFrames.size) return;
     state.stageWindowStart = start;
     state.stageWindowEnd = end;
     el.stagePool.innerHTML = '';
     state.stageFrames = new Map();
     state.lastStageFrame = null;
+    var centerSnap = session.snapshots[center];
+    var centerUrl = centerSnap && snapHTML(centerSnap);
+    if (centerUrl) createStageFrame(centerUrl, centerSnap);
     for (var i = start; i <= end; i++) {
+      if (i === center) continue;
       var snap = session.snapshots[i];
       var url = snapHTML(snap);
       if (url) createStageFrame(url, snap);
