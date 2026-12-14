@@ -5,14 +5,5 @@ node.exe
 *.log
 .DS_Store
 Thumbs.db
-
-# Sesiones de mirada generadas en tiempo de uso
-gaze-sessions/*.json
-gaze-sessions/*.png
-gaze-sessions/*.jpg
-gaze-sessions/*.jpeg
-gaze-sessions/*.webp
-gaze-sessions/*.html
-gaze-sessions/*.css
 __pycache__/
 *.pyc
