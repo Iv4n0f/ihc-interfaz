@@ -30,12 +30,12 @@
 = Informe de interfaz · Wayfinder
 
 #text(size: 11pt, fill: luma(90))[
-  HTA corregido, tiempos por tarea en las sesiones de prueba y bitácora resumida de cambios.
+  HTA corregido, flujos de trabajo por usuario con mapas de calor y bitácora resumida de cambios.
 ]
 
 #v(0.4em)
 #block(fill: luma(246), stroke: 0.4pt + luma(205), inset: 9pt, radius: 4pt)[
-  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Tiempos observados por tarea y sesión frente a los tiempos esperados de diseño. 3) Resumen de los tres cambios de interfaz implementados.
+  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Resumen de los tres cambios de interfaz implementados. 3) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor.
 ]
 
 #pagebreak()
@@ -206,17 +206,17 @@ guardados.
 
 #strong[Precondición:] paper o rama visible en el lienzo.
 
-==== 3.1 Guardar paper
+==== 2.1 Guardar paper
 <31-guardar-paper>
 - 3.1.1 Pulsar el marcador del paper.
 - 3.1.2 Verificar el contador de «Guardados».
 
-==== 3.2 Abrir guardados
+==== 2.2 Abrir guardados
 <32-abrir-guardados>
 - 3.2.1 Pulsar la bandeja «Guardados».
 - 3.2.2 Revisar la lista.
 
-==== 3.3 Enfocar guardado
+==== 2.3 Enfocar guardado
 <33-enfocar-guardado>
 - 3.3.1 Pulsar un paper guardado.
 - 3.3.2 Verificar que el lienzo lo muestra.
@@ -245,53 +245,24 @@ bandeja.
 
 #pagebreak()
 
-== 2. Tiempos por tarea en las sesiones
-
-Los tiempos se calcularon sumando los intervalos etiquetados de cada tarea en cada sesión. Las celdas con «—» indican que esa tarea no fue etiquetada en la sesión. Los tiempos esperados son la hipótesis de diseño del equipo y la desviación se calcula respecto al promedio de las sesiones donde la tarea aparece.
-
-#text(size: 8pt)[
-#table(
-  columns: (1.9fr, 0.75fr, 0.68fr, 0.68fr, 0.68fr, 0.68fr, 0.68fr, 0.72fr, 1.25fr),
-  align: (left, center, center, center, center, center, center, center, center),
-  table.header(
-    [*Tarea*], [*Esperado (s)*], [*Sesión 01*], [*Sesión 02*], [*Sesión 03*], [*Sesión 04*], [*Sesión 05*], [*Promedio*], [*Desviación*],
-  ),
-  [IT-0 · Operar la interfaz], [—], [96,6], [—], [47,6], [57,8], [58,2], [65,0], [—],
-  [IT-1 · Explorar y filtrar papers], [45], [175,4], [141,4], [11,9], [12,2], [2,6], [68,7], [+23,7 s (+53 %)],
-  [IT-2.1 · Analizar: consulta individual], [45], [136,9], [336,5], [107,3], [66,7], [114,2], [152,3], [+107,3 s (+238 %)],
-  [IT-2.2 · Analizar: comparación], [90], [78,3], [—], [105,0], [231,5], [194,0], [152,2], [+62,2 s (+69 %)],
-  [IT-3 · Guardar y organizar evidencia], [20], [—], [—], [—], [30,5], [36,9], [33,7], [+13,7 s (+69 %)],
-)
-]
-
-*Lectura de los datos.*
-
-- IT-0 es una tarea marco y no tiene tiempo esperado de diseño.
-- La mayor desviación está en *IT-2.1 · Consulta individual*: promedio de 152,3 s frente a 45 s esperados.
-- *IT-2.2 · Comparación* promedia 152,2 s frente a 90 s esperados.
-- *IT-1* y *IT-3* también superan el tiempo esperado en el promedio, aunque con menos sesiones o mayor variabilidad.
-- La tabla muestra los tiempos ya agregados por tarea; los huecos sin etiqueta no se asignan a ninguna tarea.
-
-#pagebreak()
-
-== 3. Bitácora resumida de cambios
+== 2. Bitácora resumida de cambios
 
 Esta sección resume los tres cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
 
-=== 3.1 Nodos movibles y organización manual del lienzo
+=== 2.1 Nodos movibles y organización manual del lienzo
 
 En las dos primeras sesiones el layout era automático. Ahora solo se pueden arrastrar los nodos creados a partir de papers: respuestas, respuestas a preguntas y comparativas. Los papers, la raíz y las ramas de categorías permanecen estáticos. La posición manual se conserva y se actualizan conexiones y minimapa. El layout automático también usa más columnas horizontales antes de apilar en vertical.
 
 #evidence("bitacora/03-app-nodo-movido.png", "Comparativa movida manualmente; el nodo conserva su posición y sus conexiones.")
 
-=== 3.2 Enfoque y centralidad del popup de divergencia
+=== 2.2 Enfoque y centralidad del popup de divergencia
 
 El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en la pantalla sobre un scrim. Recibe el foco al aparecer, se anuncia como `alertdialog`, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.
 
 #evidence("bitacora/04-app-popup-foco.png", "Antes: el aviso quedaba pegado al nodo y dependía del scroll.")
 #evidence("bitacora/05-app-popup-centrado.png", "Después: popup centrado, con scrim, foco visible y acciones accesibles.")
 
-=== 3.3 Comparativas de tamaño adaptable
+=== 2.3 Comparativas de tamaño adaptable
 
 La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo 380 px y máximo 1360 px. La tabla usa layout fijo y celdas compactas que ajustan el texto, sin scroll horizontal interno; el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
 
@@ -301,37 +272,76 @@ La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un no
 
 #pagebreak()
 
-== 4. Flujo de trabajo por usuario con mapas de calor
+== 3. Flujo de trabajo por usuario con mapas de calor
 
-Las cinco sesiones de prueba corresponden a cinco usuarios. En cada una, el visor permite recorrer los estados de la interfaz y observar con una ventana automática de 10 segundos dónde se concentra la mirada. Los mapas de calor muestran que la atención cambia de zona según la tarea: categorías y ramas en IT-1, respuestas del asistente en IT-2.1, tabla comparativa en IT-2.2 y bandeja de guardados en IT-3.
+Las cinco sesiones de prueba corresponden a cinco usuarios. No son un test estandarizado: cada usuario realizó las tareas que quiso y en el orden que quiso. Por eso esta sección describe el flujo cualitativo de cada uno y cómo fue cumpliendo las tareas de la interfaz, apoyándose en los mapas de calor del visor. En todos los casos el mapa se lee con una ventana automática de 10 segundos relativa al estado de la página capturado.
 
-=== 4.1 Usuario 1 · Sesión 01
+=== 3.1 Usuario 1 · Sesión 01
 
-La Sesión 01 alterna exploración, comparación y consulta: IT-1, IT-2.2, IT-2.1, de nuevo IT-1, IT-2.2 e IT-2.1. En el estado de 180,0 s el usuario está en IT-2.2 revisando una comparativa de tres fuentes. El heatmap se concentra en la tabla comparativa y en los nodos de respuesta del asistente, con menor atención sobre la navegación de categorías.
+*Secuencia observada:* IT-0 → IT-1 → IT-2.2 → IT-2.1 → IT-1 → IT-2.2 → IT-1 → IT-2.1. Es un flujo de ida y vuelta entre explorar, comparar y consultar.
+
+*Cómo cumple las tareas:*
+- En IT-1 abre la categoría «Diseño del estudio», elige la ruta, confirma la rama y adjunta Smith 2024, Kim 2024 y Zhang 2023.
+- En IT-2.2 ejecuta «Comparar y sintetizar 3 papers». Más adelante vuelve a la comparativa, quita Kim 2024, deshace el descarte, la quita de nuevo y elimina ramas sobrantes.
+- En IT-2.1 pregunta «¿Qué falta investigar?», consulta la búsqueda simulada en Semantic Scholar y más tarde pregunta «¿Qué mide cada prueba?».
+- No utiliza IT-3 en esta sesión.
+
+*Mapa de calor:* en el estado de 180,0 s el heatmap se concentra en la tabla comparativa de tres fuentes y en los nodos de respuesta del asistente; la navegación de categorías queda en segundo plano.
 
 #evidence("bitacora/flujo-sesion-01.png", "Usuario 1, Sesión 01, estado de 180,0 s: comparación de tres fuentes.")
 
-=== 4.2 Usuario 2 · Sesión 02
+=== 3.2 Usuario 2 · Sesión 02
 
-La Sesión 02 tiene dos bloques: IT-1 durante 141,4 s y IT-2.1 durante 336,5 s. Es el usuario que permanece más tiempo en consulta individual. En el estado de 300,0 s el heatmap se distribuye entre el panel del asistente, la tabla de la respuesta y las ramas del paper; la comparación no aparece como tarea.
+*Secuencia observada:* IT-1 → IT-2.1. Es el flujo más concentrado: primero explora y después dedica un bloque largo a consultar un paper.
+
+*Cómo cumple las tareas:*
+- En IT-1 abre «Diseño del estudio», añade la rama «Docentes», adjunta Santos 2024, Zhang 2023, Smith 2024 y Kim 2024, y amplía la lista con «Ver 5».
+- En IT-2.1 pregunta «¿Qué falta investigar?», luego «¿Qué mide cada prueba?» y finalmente ejecuta la acción «Idea principal y datos del paper» sobre Zhang 2023.
+- No hay IT-2.2 ni IT-3: el usuario no compara papers ni guarda evidencia.
+
+*Mapa de calor:* en el estado de 300,0 s la mirada se reparte entre el panel del asistente, la respuesta del paper y las ramas del lienzo; la comparación no aparece como tarea.
 
 #evidence("bitacora/flujo-sesion-02.png", "Usuario 2, Sesión 02, estado de 300,0 s: consulta individual prolongada.")
 
-=== 4.3 Usuario 3 · Sesión 03
+=== 3.3 Usuario 3 · Sesión 03
 
-La Sesión 03 encadena ciclos cortos de IT-1 e IT-2.2 y luego una consulta individual. En el estado de 190,0 s el usuario está en IT-2.2 revisando una comparativa de dos fuentes; el heatmap se concentra claramente sobre la tabla y la síntesis, con poca atención en las categorías.
+*Secuencia observada:* IT-0 → IT-2.2 → IT-1 → IT-2.2 → IT-1 → IT-2.2 → IT-2.1 → IT-2.2 → IT-1 → IT-2.1. Es un flujo de comparaciones breves con ajustes de fuentes.
+
+*Cómo cumple las tareas:*
+- En IT-1 expande categorías y usa «Ver 5» / «Ver menos» para revisar ramas.
+- En IT-2.2 compara primero 2 papers y luego 3; vincula Brown 2025 a la síntesis, confirma la actualización, expande y contrae la comparativa y elimina una comparativa anterior.
+- En IT-2.1 realiza dos bloques de consulta individual.
+- No utiliza IT-3.
+
+*Mapa de calor:* en el estado de 190,0 s la mirada se concentra sobre la tabla comparativa y la síntesis; las categorías reciben poca atención.
 
 #evidence("bitacora/flujo-sesion-03.png", "Usuario 3, Sesión 03, estado de 190,0 s: comparación de dos fuentes.")
 
-=== 4.4 Usuario 4 · Sesión 04
+=== 3.4 Usuario 4 · Sesión 04
 
-La Sesión 04 es la más fragmentada: 30 intervalos de tarea, con comparaciones repetidas y dos bloques de IT-3. En el estado de 140,0 s el usuario trabaja en una comparativa de seis fuentes; el heatmap muestra atención repartida entre la tabla comparativa, las respuestas del asistente y la zona de papers adjuntos.
+*Secuencia observada:* 30 intervalos de tarea. Alterna IT-1, IT-2.1, IT-2.2 e IT-3 varias veces; es el flujo más fragmentado.
+
+*Cómo cumple las tareas:*
+- En IT-1 oculta y expande opciones, usa «Seleccionar papers» y amplía listas con «Ver 5» y «Ver 6».
+- En IT-2.1 resume un paper y elimina la respuesta; más tarde hace consultas individuales breves.
+- En IT-2.2 compara 6 papers, quita Zhang 2023 de la comparativa y confirma la actualización; repite comparaciones de 6 fuentes.
+- En IT-3 guarda evidencia en dos bloques diferenciados.
+
+*Mapa de calor:* en el estado de 140,0 s la atención se reparte entre la tabla comparativa de seis fuentes, las respuestas del asistente y la zona de papers adjuntos.
 
 #evidence("bitacora/flujo-sesion-04.png", "Usuario 4, Sesión 04, estado de 140,0 s: comparación de seis fuentes.")
 
-=== 4.5 Usuario 5 · Sesión 05
+=== 3.5 Usuario 5 · Sesión 05
 
-La Sesión 05 contiene 22 intervalos y recorre las tres tareas: IT-1, IT-2.1, IT-2.2 e IT-3. Los estados siguientes muestran el flujo completo.
+*Secuencia observada:* 22 intervalos que recorren IT-1, IT-2.1, IT-2.2 e IT-3. Es el único flujo que usa las tres tareas completas.
+
+*Cómo cumple las tareas:*
+- En IT-1 usa «Ver 3» para revisar ramas.
+- En IT-2.2 compara 3 papers, quita García 2024 y confirma la actualización; más tarde compara 6 papers.
+- En IT-2.1 ejecuta varias acciones sobre Zhang 2023: Limitaciones, Método, Resultados, Conceptos y la pregunta «¿Me sirve para mi tesis?».
+- En IT-3 guarda Zhang 2023, Ortega 2025 y Santos 2024, y vuelve a organizar guardados en bloques posteriores.
+
+*Mapa de calor:* los cuatro estados siguientes muestran el recorrido completo.
 
 Primero, en IT-1, el usuario abre y revisa ramas; la mirada se concentra en Categorías y en las ramas del lienzo.
 
@@ -349,9 +359,9 @@ Finalmente, en IT-3, la mirada se concentra en la bandeja de Guardados y en las 
 
 #evidence("bitacora/flujo-04-guardar.png", "Usuario 5, estado de 230,0 s: IT-3, guardar y organizar evidencia.")
 
-== 5. Lectura transversal de los cinco flujos
+== 4. Lectura transversal de los cinco flujos
 
-Los cinco usuarios muestran un patrón común: cuando exploran, miran categorías y ramas; cuando consultan, miran respuestas y fuentes; cuando comparan, miran la tabla y la síntesis; cuando guardan, miran la bandeja de guardados. La diferencia principal está en cuánto tiempo permanecen en cada tarea y en cuántas veces vuelven a una tarea anterior.
+Los cinco usuarios muestran un patrón común: cuando exploran, miran categorías y ramas; cuando consultan, miran respuestas y fuentes; cuando comparan, miran la tabla y la síntesis; cuando guardan, miran la bandeja de guardados. La diferencia principal está en el orden en que recorren las tareas, en cuántas veces vuelven a una tarea anterior y en qué tareas deciden no usar.
 
 #table(
   columns: (0.7fr, 0.75fr, 1.35fr, 2.6fr),
