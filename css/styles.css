@@ -1479,3 +1479,22 @@ body.node-dragging * { cursor: grabbing !important; }
   from { opacity: 0; transform: translate(-50%, -46%); }
   to { opacity: 1; transform: translate(-50%, -50%); }
 }
+
+/* Comparativas: ancho adaptable para mostrar la tabla completa sin scroll interno */
+.node-ans.node-compare,
+.node-ans.node-compare.expanded {
+  width: max-content;
+  min-width: 560px;
+  max-width: min(1360px, calc(100vw - 40px));
+}
+.node-compare .rich {
+  max-height: none;
+  overflow: visible;
+}
+.node-compare .b-table-wrap {
+  overflow-x: visible;
+}
+.node-compare .b-table {
+  width: max-content;
+  min-width: 100%;
+}

@@ -47,6 +47,26 @@ Se añadió una acción en la barra del lienzo para **restablecer la distribuci�
 
 **Mejora respecto a las sesiones de prueba:** la captura de la incidencia muestra el aviso pegado al nodo, fuera del área visible inmediata. Las sesiones muestran que el aviso aparece, pero no queda claro dónde está el foco ni cómo continuar con teclado. El cambio convierte ese aviso en una interrupción centrada, visible y controlable.
 
+
+## 3. Comparativas de tamaño adaptable
+
+**Estado:** implementado.
+
+**Punto de partida:** en la Sesión 05, la comparativa con seis fuentes queda dentro de un nodo de ancho fijo y la tabla usa barras de desplazamiento internas. La captura muestra que el usuario mantiene la mirada sobre la barra horizontal y el borde derecho de la tabla en lugar de recorrer el contenido completo.
+
+**Cambio implementado:** los nodos comparativos dejan de tener un ancho fijo. El nodo se adapta al contenido de la tabla, con un mínimo de 560 px y un máximo de 1280 px o el ancho disponible de la ventana. La tabla se muestra completa, sin scroll horizontal interno, y el cuerpo de la comparativa deja de tener altura máxima con scroll vertical. El nodo sigue siendo movible.
+
+**Criterio de aceptación:**
+- la tabla se ve completa sin barras internas;
+- el ancho se adapta al número de columnas;
+- el nodo no supera el ancho visible del lienzo;
+- el contenido vertical de la comparativa no queda atrapado en un scroll interno;
+- la comparativa sigue siendo un nodo movible y conserva sus conexiones.
+
+**Relación con las tareas HTA:** mejora **IT-2.2 · Comparación** sin crear una tarea nueva.
+
+**Mejora respecto a la Sesión 05:** el usuario puede leer la tabla completa y mirar el contenido, no la barra de desplazamiento. La captura «antes» se recortó del estado de Sesión 05 para mostrar las barras internas; la captura «después» muestra la comparativa adaptable.
+
 ## Tabla de evidencias
 
 Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz después de los cambios.
@@ -61,5 +81,7 @@ Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz 
 | **Después.** Comparativa movida manualmente; el nodo no-paper conserva su posición y sus conexiones. | ![Nodo movido](bitacora/03-app-nodo-movido.png) |
 | **Visor.** El diálogo de reinicio se conserva dentro del estado capturado, con su scrim. | ![Diálogo en el visor](bitacora/06-viewer-dialogo.png) |
 | **Visor.** El popup de añadir rama se conserva dentro del estado capturado, con su posición. | ![Popup en el visor](bitacora/07-viewer-popup.png) |
+| **Sesión 05 · antes.** Tabla comparativa con seis fuentes y barras internas; la mirada se concentra en la barra horizontal y el borde derecho. | ![Tabla antes](bitacora/08b-sesion-05-tabla-antes.png) |
+| **Después.** Comparativa adaptable: tabla completa sin scroll interno y nodo de ancho variable. | ![Tabla adaptable](bitacora/09-app-comparativa-adaptable.png) |
 
-Las capturas de Sesión 01 corresponden a dos estados distintos: uno de layout general y otro del aviso de divergencia. La captura «Antes» reproduce el problema reportado en la incidencia: el aviso está pegado al nodo y puede quedar fuera de la vista inmediata.
+Las capturas de Sesión 01 corresponden a dos estados distintos: uno de layout general y otro del aviso de divergencia. La captura «Antes» reproduce el problema reportado en la incidencia: el aviso está pegado al nodo y puede quedar fuera de la vista inmediata. La evidencia de Sesión 05 se recortó para mostrar con claridad las barras internas de la tabla.
