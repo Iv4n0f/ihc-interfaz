@@ -73,7 +73,7 @@ El registro de mirada de la misma sesión muestra que el usuario concentra la at
 
 ![Heatmap del usuario mirando la barra de desplazamiento en lugar del contenido](bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png)
 
-El cambio elimina el ancho fijo de los nodos comparativos. El nodo se adapta al contenido de la tabla, con un mínimo de 560 px y un máximo de 1360 px o el ancho disponible de la ventana. La tabla se muestra completa, sin scroll horizontal interno, y el cuerpo de la comparativa deja de tener altura máxima con scroll vertical. El nodo sigue siendo movible.
+El cambio elimina el ancho fijo de los nodos comparativos. El nodo adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo de 380 px y máximo de 1360 px. La tabla usa layout fijo y celdas que ajustan el texto para ocupar el menor espacio posible, sin scroll horizontal interno; el cuerpo de la comparativa deja de tener altura máxima con scroll vertical. El nodo sigue siendo movible.
 
 **Criterio de aceptación:**
 - la tabla se ve completa sin barras internas;

@@ -354,7 +354,9 @@
     }
     var foot = n.loading ? '' : '<footer class="a-src">' + icon('info', 13) + '<span>Fuente: ' + esc(r.source) + '</span></footer>';
 
-    return '<article class="' + cls + '" data-node="' + n.id + '">' + portHTML + head + chipsHTML + body + foot + '</article>';
+    var compareCols = (n.paperIds ? n.paperIds.length : 1) + 1;
+    var compareWidth = Math.max(380, Math.min(1360, 120 + compareCols * 110));
+    return '<article class="' + cls + '" data-node="' + n.id + '" style="--compare-width:' + compareWidth + 'px">' + portHTML + head + chipsHTML + body + foot + '</article>';
   }
 
   function ansHTML(n) {

@@ -293,7 +293,7 @@ El aviso de desalineación pasó de estar pegado al nodo a mostrarse centrado en
 
 === 3.3 Comparativas de tamaño adaptable
 
-La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al contenido: mínimo 560 px, máximo 1360 px o el ancho disponible. La tabla se muestra completa, sin scroll horizontal interno, y el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
+La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y que la mirada del usuario se concentraba en la barra de desplazamiento. El nodo ahora adapta su ancho al número de columnas: 120 px base más 110 px por columna, con mínimo 380 px y máximo 1360 px. La tabla usa layout fijo y celdas compactas que ajustan el texto, sin scroll horizontal interno; el cuerpo de la comparativa no tiene altura máxima con scroll vertical.
 
 #evidence("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: tabla comparativa recortada con barras internas.")
 #evidence("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap de Sesión 05: la mirada se concentra en la barra de desplazamiento.")
