@@ -4,7 +4,7 @@
 
 Objetivo: completar una revisión de papers usando los controles visibles de Wayfinder.
 
-Tareas evaluables: **1, 2 y 3**. La tarea **2** se divide en **2.1 Consulta individual (IT-2.1)** y **2.2 Comparación (IT-2.2)**.
+Tareas evaluables: **1, 2 y 3**. La tarea **2** es una sola tarea con dos subtareas: **2.1 Consulta individual (IT-2.1)** y **2.2 Comparación (IT-2.2)**.
 
 > **Precondición compartida:** adjuntar papers al asistente no se mide dentro de las tareas 1 y 2. Se realiza antes de iniciar el intervalo correspondiente. La tarea 3 sí mide el guardado porque ese es su objetivo.
 
@@ -38,6 +38,12 @@ Tareas evaluables: **1, 2 y 3**. La tarea **2** se divide en **2.1 Consulta indi
 
 **No incluye:** adjuntar papers al asistente ni guardarlos.
 
+### Plan 1 · Explorar y filtrar papers
+
+- **Plan base:** hacer 1.1, después 1.2 y 1.3.
+- **Si la categoría ya está abierta:** empezar en 1.2.1.
+- **Si la opción ya existe como rama:** reutilizarla y continuar en 1.3.
+- **Si la rama está vacía:** hacer 1.3.3 para revisar la procedencia.
 
 ---
 
@@ -111,6 +117,14 @@ Tareas evaluables: **1, 2 y 3**. La tarea **2** se divide en **2.1 Consulta indi
 
 **Caso límite:** si hay dos o más papers adjuntos y el usuario pulsa «Resumir», la app genera una comparativa. Esa interacción se mide como **2.2 Comparación (IT-2.2)**.
 
+### Plan 2 · Analizar papers
+
+- **Si hay un paper:** hacer 2.1.1 y 2.1.2.
+- **Si hay dos o más papers:** hacer 2.2.1, 2.2.2, 2.2.3 y 2.2.4.
+- **Si necesita aclarar una consulta individual:** hacer 2.1.3 y volver a 2.1.2.
+- **Si desconfía de la respuesta individual:** hacer 2.1.4.
+- **Si falta o sobra una fuente en la comparación:** hacer 2.2.5 y volver a 2.2.2.
+
 ---
 
 ## 3. Guardar y organizar evidencia (IT-3)
@@ -148,29 +162,7 @@ Tareas evaluables: **1, 2 y 3**. La tarea **2** se divide en **2.1 Consulta indi
 
 **Fin de la tarea:** el usuario verifica que el elemento aparece en «Guardados».
 
----
-
-## Planes
-
-### Plan 1 · Explorar y filtrar papers (IT-1)
-
-- **Plan base:** hacer 1.1, después 1.2 y 1.3.
-- **Si la categoría ya está abierta:** empezar en 1.2.1.
-- **Si la opción ya existe como rama:** reutilizarla y continuar en 1.3.
-- **Si la rama está vacía:** hacer 1.3.3 para revisar la procedencia.
-
-### Plan 2.1 · Consulta individual (IT-2.1)
-
-- **Plan base:** hacer 2.1.1 y 2.1.2.
-- **Si necesita aclarar algo:** hacer 2.1.3 y volver a 2.1.2.
-- **Si desconfía de la respuesta:** hacer 2.1.4.
-
-### Plan 2.2 · Comparación (IT-2.2)
-
-- **Plan base:** hacer 2.2.1, después 2.2.2, 2.2.3 y 2.2.4.
-- **Si falta o sobra una fuente:** hacer 2.2.5 y volver a 2.2.2.
-
-### Plan 3 · Guardar y organizar evidencia (IT-3)
+### Plan 3 · Guardar y organizar evidencia
 
 - **Plan base:** hacer 3.1; después 3.2 y 3.3.
 - **Si ya no necesita el paper:** hacer 3.4.

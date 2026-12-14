@@ -56,9 +56,9 @@
 Objetivo: completar una revisión de papers usando los controles visibles
 de Wayfinder.
 
-Tareas evaluables: #strong[1, 2 y 3];. La tarea #strong[2] se divide en
-#strong[2.1 Consulta individual (IT-2.1)] y #strong[2.2 Comparación
-(IT-2.2)];.
+Tareas evaluables: #strong[1, 2 y 3];. La tarea #strong[2] es una sola
+tarea con dos subtareas: #strong[2.1 Consulta individual (IT-2.1)] y
+#strong[2.2 Comparación (IT-2.2)];.
 
 #quote(block: true)[
 #strong[Precondición compartida:] adjuntar papers al asistente no se
@@ -101,6 +101,15 @@ y sus papers visibles.
 decidir qué paper le interesa.
 
 #strong[No incluye:] adjuntar papers al asistente ni guardarlos.
+
+=== Plan 1 · Explorar y filtrar papers
+<plan-1--explorar-y-filtrar-papers>
+- #strong[Plan base:] hacer 1.1, después 1.2 y 1.3.
+- #strong[Si la categoría ya está abierta:] empezar en 1.2.1.
+- #strong[Si la opción ya existe como rama:] reutilizarla y continuar en
+  1.3.
+- #strong[Si la rama está vacía:] hacer 1.3.3 para revisar la
+  procedencia.
 
 #horizontalrule
 
@@ -185,6 +194,16 @@ y síntesis conjunta.
 pulsa «Resumir», la app genera una comparativa. Esa interacción se mide
 como #strong[2.2 Comparación (IT-2.2)];.
 
+=== Plan 2 · Analizar papers
+<plan-2--analizar-papers>
+- #strong[Si hay un paper:] hacer 2.1.1 y 2.1.2.
+- #strong[Si hay dos o más papers:] hacer 2.2.1, 2.2.2, 2.2.3 y 2.2.4.
+- #strong[Si necesita aclarar una consulta individual:] hacer 2.1.3 y
+  volver a 2.1.2.
+- #strong[Si desconfía de la respuesta individual:] hacer 2.1.4.
+- #strong[Si falta o sobra una fuente en la comparación:] hacer 2.2.5 y
+  volver a 2.2.2.
+
 #horizontalrule
 
 #pagebreak()
@@ -227,34 +246,8 @@ bandeja.
 #strong[Fin de la tarea:] el usuario verifica que el elemento aparece en
 «Guardados».
 
-#horizontalrule
-
-#pagebreak()
-
-== Planes
-<planes>
-=== Plan 1 · Explorar y filtrar papers (IT-1)
-<plan-1--explorar-y-filtrar-papers-it-1>
-- #strong[Plan base:] hacer 1.1, después 1.2 y 1.3.
-- #strong[Si la categoría ya está abierta:] empezar en 1.2.1.
-- #strong[Si la opción ya existe como rama:] reutilizarla y continuar en
-  1.3.
-- #strong[Si la rama está vacía:] hacer 1.3.3 para revisar la
-  procedencia.
-
-=== Plan 2.1 · Consulta individual (IT-2.1)
-<plan-21--consulta-individual-it-21>
-- #strong[Plan base:] hacer 2.1.1 y 2.1.2.
-- #strong[Si necesita aclarar algo:] hacer 2.1.3 y volver a 2.1.2.
-- #strong[Si desconfía de la respuesta:] hacer 2.1.4.
-
-=== Plan 2.2 · Comparación (IT-2.2)
-<plan-22--comparación-it-22>
-- #strong[Plan base:] hacer 2.2.1, después 2.2.2, 2.2.3 y 2.2.4.
-- #strong[Si falta o sobra una fuente:] hacer 2.2.5 y volver a 2.2.2.
-
-=== Plan 3 · Guardar y organizar evidencia (IT-3)
-<plan-3--guardar-y-organizar-evidencia-it-3>
+=== Plan 3 · Guardar y organizar evidencia
+<plan-3--guardar-y-organizar-evidencia>
 - #strong[Plan base:] hacer 3.1; después 3.2 y 3.3.
 - #strong[Si ya no necesita el paper:] hacer 3.4.
 - #strong[Si encuentra un vacío:] hacer 3.5.
