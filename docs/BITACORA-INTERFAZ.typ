@@ -84,4 +84,8 @@ Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz 
   [#image("bitacora/03-app-nodo-movido.png", width: 100%)],
   [*Después.* Popup centrado, con scrim, foco visible y acciones accesibles.],
   [#image("bitacora/05-app-popup-centrado.png", width: 100%)],
+  [*Visor.* Diálogo de reinicio conservado dentro del estado capturado.],
+  [#image("bitacora/06-viewer-dialogo.png", width: 100%)],
+  [*Visor.* Popup de añadir rama conservado dentro del estado capturado.],
+  [#image("bitacora/07-viewer-popup.png", width: 100%)],
 )

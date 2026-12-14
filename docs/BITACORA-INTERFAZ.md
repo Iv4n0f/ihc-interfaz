@@ -59,5 +59,7 @@ Las capturas provienen del visor de las dos sesiones de prueba y de la interfaz 
 | **Antes.** El aviso de divergencia aparece junto al nodo; su visibilidad depende de la posición y el scroll del lienzo. | ![Aviso junto al nodo](bitacora/04-app-popup-foco.png) |
 | **Después.** Popup centrado en la pantalla, con scrim, foco visible y acciones accesibles. | ![Popup centrado](bitacora/05-app-popup-centrado.png) |
 | **Después.** Comparativa movida manualmente; el nodo no-paper conserva su posición y sus conexiones. | ![Nodo movido](bitacora/03-app-nodo-movido.png) |
+| **Visor.** El diálogo de reinicio se conserva dentro del estado capturado, con su scrim. | ![Diálogo en el visor](bitacora/06-viewer-dialogo.png) |
+| **Visor.** El popup de añadir rama se conserva dentro del estado capturado, con su posición. | ![Popup en el visor](bitacora/07-viewer-popup.png) |
 
 Las capturas de Sesión 01 corresponden a dos estados distintos: uno de layout general y otro del aviso de divergencia. La captura «Antes» reproduce el problema reportado en la incidencia: el aviso está pegado al nodo y puede quedar fuera de la vista inmediata.

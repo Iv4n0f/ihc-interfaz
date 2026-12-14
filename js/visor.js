@@ -1140,7 +1140,8 @@
 
   function snapHTML(snap) {
     if (!snap || !snap.html) return '';
-    return snap.html.charAt(0) === '/' ? snap.html : '/' + snap.html;
+    var url = snap.html.charAt(0) === '/' ? snap.html : '/' + snap.html;
+    return url + (url.indexOf('?') < 0 ? '?v=2' : '');
   }
 
   function setIframeDoc(iframe, snap) {
@@ -1235,7 +1236,7 @@
       if (token !== state.preloadToken || index >= urls.length) return;
       var url = urls[index++];
       if (state.htmlCache.has(url)) { next(); return; }
-      fetch(url, { cache: 'force-cache' })
+      fetch(url, { cache: 'no-store' })
         .then(function (res) { return res.ok ? res.text() : null; })
         .then(function (text) {
           if (text && token === state.preloadToken) state.htmlCache.set(url, text);
@@ -1245,7 +1246,7 @@
     }
     for (var i = 0; i < 3; i++) next();
     if (session.uiCss) {
-      fetch('/' + session.uiCss, { cache: 'force-cache' }).catch(function () {});
+      fetch('/' + session.uiCss + '?v=2', { cache: 'no-store' }).catch(function () {});
     }
     preloadHeatCaches(token);
   }
