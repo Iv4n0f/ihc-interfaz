@@ -482,7 +482,13 @@
     });
     if (ui.pulse && Date.now() < ui.pulse.until) {
       var pe = el.world.querySelector('[data-node="' + ui.pulse.id + '"]');
-      if (pe) pe.classList.add('pulse');
+      if (pe) {
+        pe.classList.add('pulse');
+        if (ui.pulse.paperId) {
+          var prow = pe.querySelector('[data-row="' + ui.pulse.paperId + '"]');
+          if (prow) prow.classList.add('paper-pulse');
+        }
+      }
     }
     if (ui.created && Date.now() < ui.created.until) {
       ui.created.ids.forEach(function (id, i) {
@@ -1481,7 +1487,7 @@
     var nid = findNodeForPaper(pid);
     if (!nid) { showToast('Ese paper no está en el lienzo. Añade una rama que lo incluya.', false, 'info'); return; }
     if (window.innerWidth <= 980) closePanels();
-    ui.pulse = { id: nid, until: Date.now() + 1500 };
+    ui.pulse = { id: nid, paperId: pid, until: Date.now() + 1800 };
     renderCanvas();
     ensureVisible(nid);
     setTimeout(function () {

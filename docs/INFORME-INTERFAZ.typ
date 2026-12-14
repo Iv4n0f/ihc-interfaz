@@ -35,7 +35,7 @@
 
 #v(0.4em)
 #block(fill: luma(246), stroke: 0.4pt + luma(205), inset: 9pt, radius: 4pt)[
-  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor. 3) Lectura transversal de los cinco flujos. 4) Resumen de los tres cambios de interfaz implementados.
+  *Contenido.* 1) HTA jerárquico con tres tareas evaluables. 2) Flujo de trabajo cualitativo de los cinco usuarios con mapas de calor del visor. 3) Lectura transversal de los cinco flujos. 4) Resumen de los cuatro cambios de interfaz implementados.
 ]
 
 #pagebreak()
@@ -355,7 +355,7 @@ En los cinco casos, el mapa de calor debe leerse siempre relativo al estado de l
 
 == 4. Bitácora resumida de cambios
 
-Esta sección resume los tres cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
+Esta sección resume los cuatro cambios implementados en la interfaz. La bitácora completa, con todas las capturas y criterios de aceptación, está en `docs/BITACORA-INTERFAZ.typ`.
 
 === 4.1 Nodos movibles y organización manual del lienzo
 
@@ -377,3 +377,9 @@ La Sesión 05 mostró que la tabla comparativa quedaba recortada dentro de un no
 #evidence("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: tabla comparativa recortada con barras internas.")
 #evidence("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap de Sesión 05: la mirada se concentra en la barra de desplazamiento.")
 #evidence("bitacora/cambio_sin_scrollbars_internodo_pendiente_de_pruebas_con_usuarios.png", "Después: comparativa completa sin scrollbars internas.")
+
+=== 4.4 Resaltado del paper guardado en su nodo
+
+Al pulsar un paper en la bandeja de Guardados se resaltaba el nodo completo del que provenía, pero no la fila concreta del paper. En nodos con varias fuentes el usuario no encontraba visualmente qué paper había seleccionado.
+
+El cambio resalta el nodo y la fila específica del paper dentro de él, y mantiene el foco en la casilla de esa fila. La razón es directa: el usuario no lograba localizar visualmente el paper al hacer clic en el guardado; el resaltado general del nodo no indicaba cuál de sus papers era el seleccionado. Mejora IT-3 · Guardar y organizar evidencia sin crear una tarea nueva.

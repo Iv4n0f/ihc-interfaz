@@ -1515,3 +1515,18 @@ body.node-dragging * { cursor: grabbing !important; }
 .node-compare .b-findings { gap: 5px; }
 .node-compare .b-list { gap: 5px; }
 .node-compare .a-src { padding: 6px 12px 8px; }
+
+/* Resaltado del paper concreto al enfocarlo desde Guardados */
+.row.paper-pulse,
+.root-row.paper-pulse {
+  background: var(--amber-soft) !important;
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: 7px;
+  animation: paperPulse 1.8s ease-out 1;
+}
+@keyframes paperPulse {
+  0% { box-shadow: 0 0 0 0 rgba(74, 48, 189, .42); background: #E7E0FF; }
+  55% { box-shadow: 0 0 0 6px rgba(74, 48, 189, .14); background: var(--amber-soft); }
+  100% { box-shadow: 0 0 0 0 rgba(74, 48, 189, 0); }
+}

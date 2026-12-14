@@ -103,3 +103,15 @@ El cambio elimina el ancho fijo de los nodos comparativos. El nodo adapta su anc
 *Evidencia del resultado.* Comparativa de seis fuentes con la tabla completa, sin barras de desplazamiento internas.
 
 #evidence("bitacora/cambio_sin_scrollbars_internodo_pendiente_de_pruebas_con_usuarios.png", "Resultado: comparativa adaptable sin scrollbars internas.")
+
+== 4. Resaltado del paper guardado en su nodo
+
+*Estado:* implementado.
+
+*Punto de partida:* al pulsar un paper desde la bandeja de Guardados se resaltaba el nodo completo del que provenía, pero no la fila concreta del paper. En nodos con varias fuentes el usuario no encontraba visualmente qué paper había seleccionado.
+
+*Cambio:* al enfocar un paper guardado se resaltan el nodo y, dentro de él, la fila específica del paper. El foco se mantiene en la casilla de esa fila.
+
+*Razón del cambio:* el usuario no lograba localizar visualmente el paper al hacer clic en el guardado; el resaltado general del nodo no indicaba cuál de sus papers era el seleccionado.
+
+*Relación con las tareas HTA:* mejora IT-3 · Guardar y organizar evidencia sin crear una tarea nueva.
