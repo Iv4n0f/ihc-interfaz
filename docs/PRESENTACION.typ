@@ -3,7 +3,7 @@
   height: 540pt,
   margin: (x: 32pt, top: 28pt, bottom: 24pt),
   header: context {
-    set text(font: "Liberation Sans", size: 9pt, fill: luma(115))
+    set text(font: "Liberation Sans", size: 9.5pt, fill: luma(115))
     grid(
       columns: (1fr, auto),
       [Tesis IA · Espacio de investigación],
@@ -13,11 +13,11 @@
     line(length: 100%, stroke: 0.5pt + luma(200))
   },
   footer: context {
-    set text(font: "Liberation Sans", size: 9pt, fill: luma(120))
+    set text(font: "Liberation Sans", size: 9.5pt, fill: luma(120))
     align(right)[#counter(page).display("1 / 1", both: true)]
   }
 )
-#set text(font: "Liberation Sans", size: 14pt, lang: "es", fill: rgb("#17161F"))
+#set text(font: "Liberation Sans", size: 15.5pt, lang: "es", fill: rgb("#17161F"))
 #set par(justify: false, leading: 0.58em, spacing: 0.7em)
 
 #let accent = rgb("#4A30BD")
@@ -31,18 +31,18 @@
 #let teal-soft = rgb("#EAF7F4")
 
 #let slide-title(kicker, title) = block(width: 100%)[
-  #text(size: 10.5pt, weight: "bold", fill: accent)[#upper(kicker)]
+  #text(size: 11.5pt, weight: "bold", fill: accent)[#upper(kicker)]
   #v(2pt)
-  #text(size: 30pt, weight: "bold", fill: dark, title)
+  #text(size: 33pt, weight: "bold", fill: dark, title)
   #v(2pt)
 ]
 
 #let card(title, body, fill: white, stroke: linec) = block(
   width: 100%, fill: fill, stroke: 0.7pt + stroke, radius: 9pt, inset: 14pt
 )[
-  #text(weight: "bold", size: 14pt, fill: dark)[#title]
+  #text(weight: "bold", size: 15.5pt, fill: dark)[#title]
   #v(5pt)
-  #set text(size: 12.8pt, fill: muted)
+  #set text(size: 14pt, fill: muted)
   #set par(leading: 0.56em, spacing: 0.58em)
   #body
 ]
@@ -52,37 +52,37 @@
     #image(path, width: 100%)
   ]
   #v(4pt)
-  #text(size: 10pt, fill: luma(105))[#caption]
+  #text(size: 11pt, fill: luma(105))[#caption]
 ]
 
 #let placeholder(label, note, h: 130pt) = block(
   width: 100%, height: h, fill: luma(248), stroke: (paint: luma(175), thickness: 0.9pt, dash: "dashed"), radius: 7pt, inset: 10pt
 )[
   #align(center + horizon)[
-    #text(size: 13pt, weight: "bold", fill: muted)[#label]
+    #text(size: 14.5pt, weight: "bold", fill: muted)[#label]
     #v(4pt)
-    #text(size: 10.8pt, fill: luma(110))[#note]
+    #text(size: 12pt, fill: luma(110))[#note]
   ]
 ]
 
 // 1 · Portada
 #block(width: 100%, height: 100%)[
   #v(64pt)
-  #text(size: 11pt, weight: "bold", fill: accent)[PROTOTIPO DE INTERACCIÓN · TESIS IA]
+  #text(size: 12pt, weight: "bold", fill: accent)[PROTOTIPO DE INTERACCIÓN · TESIS IA]
   #v(14pt)
-  #text(size: 42pt, weight: "bold", fill: dark)[
+  #text(size: 46pt, weight: "bold", fill: dark)[
     Espacio de investigación\ por nodos con IA generativa
   ]
   #v(16pt)
   #block(width: 88%)[
-    #text(size: 19pt, fill: muted)[
+    #text(size: 21pt, fill: muted)[
       Prototipo para explorar, contrastar y sintetizar papers en una sola vista
     ]
   ]
   #v(34pt)
   #line(length: 170pt, stroke: 2.5pt + accent)
   #v(16pt)
-  #text(size: 14pt, fill: muted)[
+  #text(size: 15.5pt, fill: muted)[
     Tareas de usuario · Tareas de interfaz · Construcción del conocimiento con IA
   ]
 ]
@@ -181,7 +181,7 @@
     - El nodo de pregunta permanece visible durante todo el recorrido.
     #v(8pt)
     #block(fill: soft, stroke: 0.6pt + rgb("#CFC6F5"), radius: 7pt, inset: 10pt)[
-      #text(size: 12pt, fill: dark)[*Resultado:* intención de investigación clara y editable.]
+      #text(size: 13.5pt, fill: dark)[*Resultado:* intención de investigación clara y editable.]
     ]
   ],
   shot("presentacion/01-inicio.png", "Inicio mínimo: una pregunta obligatoria y una caja visual de paper base.")
@@ -272,7 +272,7 @@
 )
 #v(8pt)
 #block(fill: luma(246), stroke: 0.6pt + linec, radius: 7pt, inset: 10pt)[
-  #text(size: 12.5pt, fill: dark)[
+  #text(size: 14pt, fill: dark)[
     *El conocimiento queda trazado:* en los nodos, las decisiones, las notas y las fuentes.
   ]
 ]
@@ -293,7 +293,7 @@
 // 12 · IA generativa
 #slide-title("IA generativa en las tareas", "Necesidades, tareas de usuario e interfaz")
 #v(6pt)
-#set text(size: 11.4pt)
+#set text(size: 12.6pt)
 #set table(
   stroke: 0.6pt + luma(185),
   inset: 7pt,
@@ -329,12 +329,13 @@
 )
 #v(10pt)
 #block(fill: luma(246), stroke: 0.6pt + linec, radius: 7pt, inset: 10pt)[
-  #text(size: 12pt, fill: muted)[
+  #text(size: 13.5pt, fill: muted)[
     *Resultados pendientes:* las diapositivas siguientes muestran 3 capturas del visor como evidencia cualitativa.
   ]
 ]
 
 #pagebreak()
+#set page(footer: none)
 
 // 14 · Evidencia visual 1
 #slide-title("Evaluación con eye tracking", "Evidencia visual 1")
@@ -368,6 +369,10 @@
 ]
 
 #pagebreak()
+#set page(footer: context {
+  set text(font: "Liberation Sans", size: 9.5pt, fill: luma(120))
+  align(right)[#counter(page).display("1 / 1", both: true)]
+})
 
 // 16 · Cierre
 #block(width: 100%, height: 100%)[
