@@ -260,6 +260,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlPath === '/visor' || urlPath === '/visor/' || urlPath === '/visor.html/') {
+    res.writeHead(302, { Location: '/visor.html', 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
+
   let file = path.normalize(path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end('Prohibido'); }
   fs.readFile(file, (err, data) => {
