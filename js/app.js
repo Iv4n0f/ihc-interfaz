@@ -595,7 +595,7 @@
     var seed = n.seedId ? paper(n.seedId) : null;
     var terms = queryTerms(n.question).slice(0, 4);
     return '<article class="' + nodeClass(n, 'node-root-rw') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'cap', 'IT-1 · Pregunta inicial', n.question, seed ? 'Paper base: ' + seed.short : 'Exploración desde tu pregunta') +
+      headerHTML(n, 'cap', 'Pregunta inicial', n.question, seed ? 'Paper base: ' + seed.short : 'Exploración desde tu pregunta') +
       '<div class="rw-body">' +
         '<div class="rw-block"><h4>Esto entendí de tu solicitud</h4><p>Quieres explorar <b>' + esc(n.question) + '</b>' + (seed ? ' a partir de <b>' + esc(seed.short) + '</b>.' : '.') + ' Me enfocaré en estos conceptos:</p>' +
         '<div class="kw-list" style="margin-top:6px">' + (terms.length ? terms.map(function (t) { return '<span class="kw">' + esc(t) + '</span>'; }).join('') : '<span class="kw">tema general</span>') + '</div></div>' +
@@ -622,7 +622,7 @@
         '<div class="cand-actions"><button type="button" class="rw-btn' + (picked ? ' on' : '') + '" data-act="include-paper" data-node="' + n.id + '" data-paper="' + p.id + '">' + (picked ? 'En el análisis ✓' : 'Incluir en análisis') + '</button></div></div>';
     }).join('');
     return '<article class="' + nodeClass(n, 'node-explore') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'layers', 'IT-2 · Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', (n.mode === 'child' && n.question ? 'A partir de: ' + n.question : 'Cada paper indica su prioridad y por qué se relaciona contigo.')) +
+      headerHTML(n, 'layers', 'Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', (n.mode === 'child' && n.question ? 'A partir de: ' + n.question : 'Cada paper indica su prioridad y por qué se relaciona contigo.')) +
       '<div class="rw-body">' +
         '<div class="cand-list">' + cands + '</div>' +
         (n.status ? '<p class="rw-status">' + esc(n.status) + '</p>' : '') +
@@ -663,7 +663,7 @@
       return '<label class="crit-row"><input type="checkbox" class="crit-check" data-node="' + n.id + '" data-key="' + esc(c.key) + '"' + (c.on ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
     }).join('');
     return '<article class="' + nodeClass(n, 'node-criteria') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'checkCircle', 'IT-3 · Criterios', 'Elige los criterios para comparar', n.paperIds.length + ' papers seleccionados') +
+      headerHTML(n, 'checkCircle', 'Criterios', 'Elige los criterios para comparar', n.paperIds.length + ' papers seleccionados') +
       '<div class="rw-body">' +
         '<p class="rw-hint">Marca, desmarca o agrega criterios. La comparación se construirá solo con lo que elijas.</p>' +
         '<div class="crit-list">' + rows + '</div>' +
@@ -688,7 +688,7 @@
     var base = TI.answers.make('comparar', n.paperIds);
     var rest = (base.blocks || []).filter(function (b) { return b.t !== 'table'; });
     return '<article class="' + nodeClass(n, 'node-compare-rw') + '" data-node="' + n.id + '" style="--compare-width:' + width + 'px">' +
-      headerHTML(n, 'columns', 'IT-3 · Comparación y síntesis', 'Comparación de ' + papers.length + ' papers', 'Criterios elegidos por ti · tabla compacta sin scroll interno') +
+      headerHTML(n, 'columns', 'Comparación y síntesis', 'Comparación de ' + papers.length + ' papers', 'Criterios elegidos por ti · síntesis y fuentes verificables') +
       '<div class="rw-body">' +
         '<div class="rw-actions">' + activeCrit.map(function (c) { return '<span class="p-badge">' + esc(c.label) + '</span>'; }).join('') + '</div>' +
         '<details class="cmp-sec" open><summary>Tabla comparativa</summary><div class="cmp-table-wrap"><table class="cmp-table">' + head + rows + '</table></div></details>' +
@@ -713,7 +713,7 @@
         '<div class="cand-actions"><button type="button" class="rw-btn' + (n.chosen === i ? ' on' : '') + '" data-act="explore-question" data-node="' + n.id + '" data-index="' + i + '">' + (n.chosen === i ? 'Exploración creada ✓' : 'Explorar esta pregunta') + '</button></div></div>';
     }).join('');
     return '<article class="' + nodeClass(n, 'node-nextq') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'help', 'IT-4 · Conservar y continuar', 'Siguientes preguntas de investigación', 'Opciones priorizadas a partir de los vacíos de la comparación') +
+      headerHTML(n, 'help', 'Siguientes preguntas', 'Siguientes preguntas de investigación', 'Opciones priorizadas a partir de los vacíos de la comparación') +
       '<div class="rw-body"><div class="cand-list">' + cards + '</div></div>' + endZone(n) + '</article>';
   }
   function nodeHTML(n) {
