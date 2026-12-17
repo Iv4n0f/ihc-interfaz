@@ -1131,6 +1131,12 @@
     if (act === 'undo') { if (history.length) { redoStack.push(JSON.stringify(state)); restore(history.pop()); save(); } return; }
     if (act === 'redo') { if (redoStack.length) { history.push(JSON.stringify(state)); restore(redoStack.pop()); save(); } return; }
     if (act === 'prepare-compare') { createCriteria(); return; }
+    if (act === 'clear-selection') {
+      pushHistory();
+      state.nodes.forEach(function (x) { if (x.type === 'paper') x.selected = false; });
+      save(); renderAll(); toast('Selección limpia. Elige nuevos papers para comparar.');
+      return;
+    }
     if (act === 'include-paper' && n) {
       var pid = btn.getAttribute('data-paper');
       pushHistory();

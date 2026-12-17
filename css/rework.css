@@ -246,3 +246,9 @@
 }
 .branch-status .rw-btn { min-height: 25px; font-size: 10.5px; padding: 0 8px; }
 .cand-copy .cand-prio { margin-bottom: 5px; }
+
+.compare-clear {
+  min-height: 30px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 8px;
+  background: #fff; color: var(--muted); font-size: 10.8px; font-weight: 700;
+}
+.compare-clear:hover { border-color: var(--red-line); color: var(--red); background: var(--red-soft); }
