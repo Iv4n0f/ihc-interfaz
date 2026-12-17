@@ -200,28 +200,40 @@
     if (existing) return existing;
     return addNode({ type: 'paper', parentId: parentId, paperId: paperId, selected: false, saved: false });
   }
+  function parentsOf(n) {
+    if (Array.isArray(n.parentIds) && n.parentIds.length) return n.parentIds.slice();
+    return n.parentId ? [n.parentId] : [];
+  }
   function isHiddenByClosed(n) {
-    var pid = n.parentId;
-    while (pid) {
-      var p = node(pid);
-      if (!p) break;
-      if (p.closed) return true;
-      pid = p.parentId;
+    var memo = {};
+    function visible(x) {
+      if (memo[x.id] !== undefined) return memo[x.id];
+      if (x.id === 'root') { memo[x.id] = true; return true; }
+      var ps = parentsOf(x);
+      if (!ps.length) { memo[x.id] = true; return true; }
+      var ok = ps.some(function (pid) {
+        var p = node(pid);
+        return p ? (!p.closed && visible(p)) : false;
+      });
+      memo[x.id] = ok;
+      return ok;
     }
-    return false;
+    return !visible(n);
   }
   function visibleNodes() { return state.nodes.filter(function (n) { return !isHiddenByClosed(n); }); }
   function selectedPaperNodes() { return visibleNodes().filter(function (n) { return n.type === 'paper' && n.selected; }); }
   function descendantCount(id) {
-    var count = 0;
-    state.nodes.forEach(function (n) {
-      var pid = n.parentId;
-      while (pid) {
-        if (pid === id) { count += 1; break; }
-        var p = node(pid); if (!p) break; pid = p.parentId;
-      }
-    });
-    return count;
+    var target = node(id);
+    if (!target) return 0;
+    var was = target.closed;
+    target.closed = false;
+    var before = {};
+    visibleNodes().forEach(function (n) { before[n.id] = true; });
+    target.closed = true;
+    var after = {};
+    visibleNodes().forEach(function (n) { after[n.id] = true; });
+    target.closed = was;
+    return Object.keys(before).filter(function (nid) { return nid !== id && !after[nid]; }).length;
   }
   function ensureNotes(n) { if (!Array.isArray(n.notes)) n.notes = []; return n.notes; }
 
@@ -659,6 +671,7 @@
       '</div>' + endZone(n) + '</article>';
   }
   function criteriaHTML(n) {
+    var hasCompare = state.nodes.some(function (x) { return x.type === 'compare' && x.parentId === n.id; });
     var rows = (n.criteria || []).map(function (c) {
       return '<label class="crit-row"><input type="checkbox" class="crit-check" data-node="' + n.id + '" data-key="' + esc(c.key) + '"' + (c.on ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
     }).join('');
@@ -668,7 +681,7 @@
         '<p class="rw-hint">Marca, desmarca o agrega criterios. La comparación se construirá solo con lo que elijas.</p>' +
         '<div class="crit-list">' + rows + '</div>' +
         '<form class="rw-prompt" data-form="criteria-add" data-act="criteria-add" data-node="' + n.id + '"><input type="text" placeholder="Agregar criterio propio…" aria-label="Agregar criterio"><button type="submit" data-act="criteria-add">Agregar</button></form>' +
-        '<div class="rw-actions"><button type="button" class="btn-primary sm" data-act="run-compare" data-node="' + n.id + '">Generar comparación</button></div>' +
+        '<div class="rw-actions"><button type="button" class="btn-primary sm" data-act="run-compare" data-node="' + n.id + '">' + (hasCompare ? 'Actualizar comparación' : 'Generar comparación') + '</button></div>' +
       '</div>' + endZone(n) + '</article>';
   }
   function compareCell(p, key) {
@@ -804,6 +817,26 @@
     var rootPos = (state.positions && state.positions.root) || { x: 40, y: 80 };
     pos.root = { x: rootPos.x, y: rootPos.y };
     placeChildren('root');
+    function shiftSubtree(nid, dx, dy) {
+      if (!pos[nid]) return;
+      pos[nid].x += dx; pos[nid].y += dy;
+      (children[nid] || []).forEach(function (cid) { shiftSubtree(cid, dx, dy); });
+    }
+    vis.forEach(function (n) {
+      if (!Array.isArray(n.parentIds) || n.parentIds.length < 2) return;
+      if (state.positions && state.positions[n.id]) return;
+      var pcs = n.parentIds.map(function (pid) {
+        var pp = pos[pid], ss = ui.nodeSizes[pid];
+        return pp && ss ? { p: pp, s: ss } : null;
+      }).filter(Boolean);
+      if (pcs.length < 2 || !pos[n.id]) return;
+      var right = Math.max.apply(null, pcs.map(function (x) { return x.p.x + x.s.w; }));
+      var centers = pcs.map(function (x) { return x.p.y + x.s.h / 2; });
+      var mid = centers.reduce(function (a, b) { return a + b; }, 0) / centers.length;
+      var newX = right + GAP_X;
+      var newY = mid - ui.nodeSizes[n.id].h / 2;
+      shiftSubtree(n.id, newX - pos[n.id].x, newY - pos[n.id].y);
+    });
     // Nodos sin padre colocado (por seguridad)
     state.nodes.forEach(function (n) {
       if (!pos[n.id]) {
@@ -826,16 +859,26 @@
     if (!el.edges) return;
     var paths = '', labels = '';
     visibleNodes().forEach(function (n) {
-      if (n.id === 'root' || !n.parentId) return;
-      var a = pos[n.parentId], b = pos[n.id];
-      if (!a || !b) return;
-      var sa = ui.nodeSizes[n.parentId] || { w: 300, h: 100 }, sb = ui.nodeSizes[n.id] || { w: 300, h: 100 };
-      var x1 = a.x + sa.w, x2 = b.x, y2 = b.y + sb.h / 2;
-      var y1 = Math.max(a.y + 18, Math.min(a.y + sa.h - 18, y2));
-      var dx = Math.max(34, (x2 - x1) * 0.45);
-      paths += '<path class="edge" d="M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ',' + (x2 - dx) + ' ' + y2 + ',' + x2 + ' ' + y2 + '"/>';
+      var ps = parentsOf(n);
+      if (!ps.length || !pos[n.id]) return;
+      var sb = ui.nodeSizes[n.id] || { w: 300, h: 100 };
+      var y2 = pos[n.id].y + sb.h / 2;
       var label = n.type === 'paper' ? 'incluye' : n.type === 'explore' ? 'exploración' : n.type === 'criteria' ? 'criterios' : n.type === 'compare' ? 'compara' : n.type === 'nextq' ? 'continúa' : '';
-      if (label) labels += '<span class="edge-label" style="transform:translate(' + Math.round((x1 + x2) / 2 - 20) + 'px,' + Math.round((y1 + y2) / 2 - 9) + 'px)">' + label + '</span>';
+      var labeled = false;
+      ps.forEach(function (pid) {
+        var parentNode = node(pid);
+        var a = pos[pid], b = pos[n.id];
+        if (!parentNode || parentNode.closed || !a || !b) return;
+        var sa = ui.nodeSizes[pid] || { w: 300, h: 100 };
+        var x1 = a.x + sa.w, x2 = b.x;
+        var y1 = Math.max(a.y + 18, Math.min(a.y + sa.h - 18, y2));
+        var dx = Math.max(34, (x2 - x1) * 0.45);
+        paths += '<path class="edge" d="M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ',' + (x2 - dx) + ' ' + y2 + ',' + x2 + ' ' + y2 + '"/>';
+        if (label && !labeled) {
+          labels += '<span class="edge-label" style="transform:translate(' + Math.round((x1 + x2) / 2 - 20) + 'px,' + Math.round((y1 + y2) / 2 - 9) + 'px)">' + label + '</span>';
+          labeled = true;
+        }
+      });
     });
     el.edges.innerHTML = paths;
     if (el.labels) el.labels.innerHTML = labels;
@@ -884,14 +927,25 @@
       { key: 'contexto', label: 'Contexto', on: true },
       { key: 'hallazgo', label: 'Hallazgo principal', on: true }
     ];
-    var n = addNode({ type: 'criteria', parentId: sel[0].id, paperIds: sel.map(function (x) { return x.paperId; }), criteria: defaults });
+    var parentIds = sel.map(function (x) { return x.id; });
+    var n = addNode({ type: 'criteria', parentId: parentIds[0], parentIds: parentIds, paperIds: sel.map(function (x) { return x.paperId; }), criteria: defaults });
     save(); renderAll(); centerOn(n.id); announce('Criterios listos para editar.');
   }
   function runCompare(criteriaNode) {
     var chosen = (criteriaNode.criteria || []).filter(function (c) { return c.on; });
     if (!chosen.length) { toast('Elige al menos un criterio.'); return; }
+    var existing = state.nodes.filter(function (x) { return x.type === 'compare' && x.parentId === criteriaNode.id; })[0];
     pushHistory();
-    var n = addNode({ type: 'compare', parentId: criteriaNode.id, paperIds: criteriaNode.paperIds.slice(), criteria: chosen.map(function (c) { return { key: c.key, label: c.label, on: true }; }) });
+    var critCopy = chosen.map(function (c) { return { key: c.key, label: c.label, on: true }; });
+    if (existing) {
+      existing.paperIds = criteriaNode.paperIds.slice();
+      existing.criteria = critCopy;
+      existing.qa = [];
+      save(); renderAll(); centerOn(existing.id); announce('Comparación actualizada.');
+      toast('Comparación actualizada con los nuevos criterios.');
+      return;
+    }
+    var n = addNode({ type: 'compare', parentId: criteriaNode.id, paperIds: criteriaNode.paperIds.slice(), criteria: critCopy });
     save(); renderAll(); centerOn(n.id); announce('Comparación generada.');
   }
   function buildQuestionOptions(papers) {
