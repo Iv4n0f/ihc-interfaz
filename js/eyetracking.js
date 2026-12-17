@@ -441,7 +441,7 @@
         act === 'include-paper' || act === 'explore-from-paper' || act === 'explore-question') return 'IT-2';
     if (act === 'paper-prompt' || act === 'paper-ask' || act === 'prepare-compare' ||
         act === 'criteria-add' || act === 'run-compare' || act === 'crit-toggle' ||
-        act === 'compare-prompt' || act === 'compare-ask') return 'IT-3';
+        act === 'compare-prompt' || act === 'compare-ask' || act === 'paper-section') return 'IT-3';
     if (act === 'note-add' || act === 'note-open-add' || act === 'note-toggle' ||
         act === 'note-delete' || act === 'save-node' || act === 'next-question') return 'IT-4';
     return null;

@@ -655,7 +655,7 @@
     var secs = paperSections(p);
     var badges = '<div class="p-badges"><span class="p-badge">' + esc(p.attrs.diseno || 'Estudio') + '</span><span class="p-badge">' + esc(p.year) + '</span>' + (n.saved ? '<span class="p-badge saved">Guardado</span>' : '') + '</div>';
     var secHTML = secs.map(function (s) {
-      return '<details class="p-sec"><summary><span>' + s.label + '</span><span class="p-sec-preview">' + esc(s.preview) + '</span></summary><div class="p-sec-body">' + s.html + '</div></details>';
+      return '<details class="p-sec"><summary data-act="paper-section"><span>' + s.label + '</span><span class="p-sec-preview">' + esc(s.preview) + '</span></summary><div class="p-sec-body">' + s.html + '</div></details>';
     }).join('');
     return '<article class="' + nodeClass(n, 'node-paper' + (n.selected ? ' selected' : '')) + '" data-node="' + n.id + '">' +
       headerHTML(n, 'file', 'Paper · ' + (n.selected ? 'en análisis' : 'candidato'), p.short + ' — ' + p.title, p.etal + ' · ' + p.year) +
@@ -673,7 +673,7 @@
   function criteriaHTML(n) {
     var hasCompare = state.nodes.some(function (x) { return x.type === 'compare' && x.parentId === n.id; });
     var rows = (n.criteria || []).map(function (c) {
-      return '<label class="crit-row"><input type="checkbox" class="crit-check" data-node="' + n.id + '" data-key="' + esc(c.key) + '"' + (c.on ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
+      return '<label class="crit-row"><input type="checkbox" class="crit-check" data-act="crit-toggle" data-node="' + n.id + '" data-key="' + esc(c.key) + '"' + (c.on ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
     }).join('');
     return '<article class="' + nodeClass(n, 'node-criteria') + '" data-node="' + n.id + '">' +
       headerHTML(n, 'checkCircle', 'Criterios', 'Elige los criterios para comparar', n.paperIds.length + ' papers seleccionados') +
