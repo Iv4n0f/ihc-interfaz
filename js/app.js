@@ -26,6 +26,7 @@
       var s = JSON.parse(raw);
       if (!s || typeof s !== 'object' || !Array.isArray(s.nodes)) return null;
       s.positions = s.positions || {};
+      if (Array.isArray(s.nodes)) s.nodes.forEach(function (n) { if (n) { delete n.closed; delete n._showNoteAdd; } });
       return s;
     } catch (e) { return null; }
   }
@@ -204,36 +205,19 @@
     if (Array.isArray(n.parentIds) && n.parentIds.length) return n.parentIds.slice();
     return n.parentId ? [n.parentId] : [];
   }
-  function isHiddenByClosed(n) {
-    var memo = {};
-    function visible(x) {
-      if (memo[x.id] !== undefined) return memo[x.id];
-      if (x.id === 'root') { memo[x.id] = true; return true; }
-      var ps = parentsOf(x);
-      if (!ps.length) { memo[x.id] = true; return true; }
-      var ok = ps.some(function (pid) {
-        var p = node(pid);
-        return p ? (!p.closed && visible(p)) : false;
+  function visibleNodes() { return state.nodes; }
+  function selectedPaperNodes() { return state.nodes.filter(function (n) { return n.type === 'paper' && n.selected; }); }
+  function descendantIds(id) {
+    var found = {};
+    found[id] = true;
+    function visit(parentId) {
+      state.nodes.forEach(function (x) {
+        if (found[x.id]) return;
+        if (parentsOf(x).indexOf(parentId) >= 0) { found[x.id] = true; visit(x.id); }
       });
-      memo[x.id] = ok;
-      return ok;
     }
-    return !visible(n);
-  }
-  function visibleNodes() { return state.nodes.filter(function (n) { return !isHiddenByClosed(n); }); }
-  function selectedPaperNodes() { return visibleNodes().filter(function (n) { return n.type === 'paper' && n.selected; }); }
-  function descendantCount(id) {
-    var target = node(id);
-    if (!target) return 0;
-    var was = target.closed;
-    target.closed = false;
-    var before = {};
-    visibleNodes().forEach(function (n) { before[n.id] = true; });
-    target.closed = true;
-    var after = {};
-    visibleNodes().forEach(function (n) { after[n.id] = true; });
-    target.closed = was;
-    return Object.keys(before).filter(function (nid) { return nid !== id && !after[nid]; }).length;
+    visit(id);
+    return Object.keys(found);
   }
   function ensureNotes(n) { if (!Array.isArray(n.notes)) n.notes = []; return n.notes; }
 
@@ -537,13 +521,7 @@
   }
 
   /* ---------- Helpers de render ---------- */
-  function branchStatusHTML(n) {
-    if (!n.closed) return '';
-    var hidden = descendantCount(n.id);
-    return '<div class="branch-status"><span>' + (hidden ? hidden + (hidden === 1 ? ' nodo oculto en ramas hijas' : ' nodos ocultos en ramas hijas') : 'Nodo cerrado') + '</span>' +
-      '<button type="button" class="rw-btn" data-act="open-node" data-node="' + n.id + '">Mostrar</button></div>';
-  }
-  function endZone(n) { return branchStatusHTML(n) + noteZone(n); }
+  function endZone(n) { return noteZone(n); }
   function noteZone(n) {
     var notes = ensureNotes(n);
     var expanded = notes.filter(function (x) { return !x.collapsed; });
@@ -552,9 +530,9 @@
       return '<div class="notes-zone"><button type="button" class="note-badge" data-act="note-open-add" data-node="' + n.id + '">' + icon('pen', 13) + ' Añadir nota</button>' + (n._showNoteAdd ? '' : '') + '</div>';
     }
     var html = '<div class="notes-zone">';
-    hidden.forEach(function (note) {
-      html += '<button type="button" class="note-badge" data-act="note-toggle" data-node="' + n.id + '" data-note="' + note.id + '" title="Nota oculta; pulsa para mostrar">' + icon('pen', 13) + ' Nota oculta · mostrar</button>';
-    });
+    if (hidden.length) {
+      html += '<button type="button" class="note-badge note-hidden-count" data-act="note-show-all" data-node="' + n.id + '" title="Mostrar ' + hidden.length + (hidden.length === 1 ? ' nota oculta' : ' notas ocultas') + '" aria-label="Mostrar ' + hidden.length + (hidden.length === 1 ? ' nota oculta' : ' notas ocultas') + '">' + icon('pen', 13) + '<span>' + hidden.length + '</span></button>';
+    }
     expanded.forEach(function (note) {
       html += '<div class="note-card"><div class="note-head"><span>Nota</span><div class="note-actions">' +
         '<button type="button" class="rw-btn" data-act="note-toggle" data-node="' + n.id + '" data-note="' + note.id + '">Ocultar</button>' +
@@ -582,9 +560,9 @@
     var collapsed = !!n.collapsed;
     var noteCount = ensureNotes(n).length;
     var noteBadge = (collapsed && noteCount) ? '<span class="rw-note-count" title="' + noteCount + (noteCount === 1 ? ' nota anclada' : ' notas ancladas') + '" aria-label="' + noteCount + (noteCount === 1 ? ' nota' : ' notas') + '">' + icon('pen', 11) + noteCount + '</span>' : '';
-    var branchBtn = n.closed
-      ? '<button type="button" class="rw-icon-btn" data-act="open-node" data-node="' + n.id + '" aria-label="Mostrar ramas hijas" title="Ramas hijas cerradas · mostrar">↺</button>'
-      : '<button type="button" class="rw-icon-btn" data-act="close-node" data-node="' + n.id + '" aria-label="Cerrar ramas hijas" title="Cerrar ramas hijas">×</button>';
+    var branchBtn = n.id === 'root'
+      ? ''
+      : '<button type="button" class="rw-icon-btn" data-act="close-node" data-node="' + n.id + '" aria-label="Eliminar nodo y sus ramas hijas" title="Eliminar nodo y sus ramas hijas">×</button>';
     var actions = '<div class="rw-head-actions">' + noteBadge +
       '<button type="button" class="rw-icon-btn" data-act="toggle-collapse" data-node="' + n.id + '" aria-label="' + (collapsed ? 'Expandir nodo a información completa' : 'Colapsar nodo a información básica') + '" title="' + (collapsed ? 'Mostrar información completa' : 'Colapsar a información básica') + '">' + (collapsed ? '+' : '−') + '</button>' +
       branchBtn +
@@ -868,7 +846,7 @@
       ps.forEach(function (pid) {
         var parentNode = node(pid);
         var a = pos[pid], b = pos[n.id];
-        if (!parentNode || parentNode.closed || !a || !b) return;
+        if (!parentNode || !a || !b) return;
         var sa = ui.nodeSizes[pid] || { w: 300, h: 100 };
         var x1 = a.x + sa.w, x2 = b.x;
         var y1 = Math.max(a.y + 18, Math.min(a.y + sa.h - 18, y2));
@@ -1037,7 +1015,7 @@
         '<article class="help-card"><div><h3>3 · Papers y comparación</h3><p>Despliega problema, método, resultados y limitaciones. Pregunta dentro de cada paper. Selecciona dos o más y prepara la comparación con tus criterios.</p></div></article>' +
         '<article class="help-card"><div><h3>4 · Conservar y continuar</h3><p>Agrega notas ocultables a los nodos, guarda papers y elige entre varias siguientes preguntas priorizadas para una nueva exploración.</p></div></article>' +
       '</div>' +
-      '<p class="rw-hint" style="margin-top:12px">Cada nodo tiene «−» para colapsarlo a información básica y «×» para cerrar su rama y ocultar sus hijos sin borrarlos. Puedes arrastrar cualquier nodo desde su cabecera y usar «Restablecer distribución automática» para volver al orden calculado.</p>' +
+      '<p class="rw-hint" style="margin-top:12px">Cada nodo tiene «−» para colapsarlo a información básica y «×» para eliminarlo junto con sus ramas hijas; puedes recuperarlo con Deshacer. Puedes arrastrar cualquier nodo desde su cabecera y usar «Restablecer distribución automática» para volver al orden calculado.</p>' +
       '<div class="dialog-actions"><button type="button" class="btn-primary" data-act="dialog-close" data-autofocus>Entendido</button></div>';
   }
   function resetDialogHTML() {
@@ -1115,11 +1093,16 @@
     var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-node'), n = id ? node(id) : null;
     if (act === 'toggle-collapse' && n) { pushHistory(); n.collapsed = !n.collapsed; save(); renderAll(); return; }
     if (act === 'close-node' && n) {
-      pushHistory(); n.closed = true; save(); renderAll();
-      toast(descendantCount(n.id) ? 'Ramas hijas cerradas. Puedes deshacer o volver a mostrarlas.' : 'Nodo cerrado.');
+      if (n.id === 'root') return;
+      pushHistory();
+      var removeIds = descendantIds(n.id);
+      state.nodes = state.nodes.filter(function (x) { return removeIds.indexOf(x.id) < 0; });
+      removeIds.forEach(function (rid) { delete state.positions[rid]; });
+      save(); renderAll();
+      toast('Nodo y ramas hijas eliminados. Puedes deshacer.');
       return;
     }
-    if (act === 'open-node' && n) { pushHistory(); n.closed = false; save(); renderAll(); return; }
+    if (act === 'open-node') { return; }
     if (act === 'help') { openDialog(helpHTML()); return; }
     if (act === 'reset') { openDialog(resetDialogHTML()); return; }
     if (act === 'dialog-close') { closeDialog(); return; }
@@ -1169,6 +1152,11 @@
       return;
     }
     if (act === 'note-open-add' && n) { n._showNoteAdd = true; renderAll(); var inp = el.world.querySelector('[data-form="note-add"] input'); if (inp) inp.focus(); return; }
+    if (act === 'note-show-all' && n) {
+      pushHistory();
+      ensureNotes(n).forEach(function (x) { x.collapsed = false; });
+      save(); renderAll(); return;
+    }
     if (act === 'note-toggle' && n) {
       var noteId = btn.getAttribute('data-note');
       pushHistory();

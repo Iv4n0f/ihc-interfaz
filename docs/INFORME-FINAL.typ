@@ -1,79 +1,79 @@
 #set page(
   paper: "a4",
-  margin: (x: 2.0cm, y: 1.9cm),
+  margin: (x: 2.2cm, y: 2.2cm),
   numbering: "1",
   header: context [
-    #set text(size: 7.6pt, fill: luma(100))
-    #line(length: 100%, stroke: 0.4pt + luma(190))
-    #v(-2pt)
+    #set text(font: "New Computer Modern", size: 8pt, fill: luma(105))
+    #line(length: 100%, stroke: 0.4pt + luma(170))
+    #v(-1pt)
     #grid(columns: (1fr, 1fr), align: (left, right),
-      [Wayfinder · Espacio de investigación por nodos],
+      [Wayfinder · Informe final],
       [Interacción Humano-Computador])
   ],
 )
-#set text(font: "Liberation Sans", size: 9.8pt, lang: "es", fill: rgb("#17161F"))
-#set par(justify: true, leading: 0.62em, spacing: 0.72em)
+#set text(font: "New Computer Modern", size: 10.2pt, lang: "es", fill: rgb("#1B1B1B"))
+#set par(justify: true, leading: 0.64em, spacing: 0.78em)
 #set heading(numbering: none)
 #show heading: it => {
-  v(0.9em, weak: true)
-  set text(fill: rgb("#2F1B7A"))
-  if it.level == 1 { set text(size: 19pt); block(it) }
-  else if it.level == 2 { set text(size: 14pt); block(it) }
-  else if it.level == 3 { set text(size: 11.8pt); block(it) }
-  else if it.level == 4 { set text(size: 10.5pt); block(it) }
-  else { set text(size: 10pt, style: "italic"); block(it) }
+  v(1em, weak: true)
+  set text(fill: rgb("#1E2A44"))
+  if it.level == 1 { set text(size: 17pt); block(it) }
+  else if it.level == 2 { set text(size: 13pt); block(it) }
+  else if it.level == 3 { set text(size: 11.3pt); block(it) }
+  else if it.level == 4 { set text(size: 10.2pt); block(it) }
+  else { set text(size: 9.8pt, style: "italic"); block(it) }
   v(0.15em, weak: true)
 }
-#show strong: set text(fill: rgb("#2F1B7A"))
-#set table(inset: 4.5pt, stroke: 0.45pt + luma(185), fill: (_, y) => if y == 0 { luma(232) })
-#let horizontalrule = line(start: (0%, 0%), end: (100%, 0%), stroke: 0.4pt + luma(190))
+#show strong: set text(fill: rgb("#1E2A44"))
+#set table(inset: 4.5pt, stroke: 0.45pt + luma(175), fill: (_, y) => if y == 0 { luma(232) })
+#let horizontalrule = line(start: (0%, 0%), end: (100%, 0%), stroke: 0.45pt + luma(165))
 
 #let fig(path, caption, width: 100%) = block(width: width, breakable: false, inset: (y: 4pt))[
   #image(path, width: 100%)
   #v(2pt)
-  #text(size: 8.3pt, fill: luma(95))[#caption]
+  #text(size: 8.4pt, fill: luma(85))[#caption]
 ]
 
 #let fig2(path1, cap1, path2, cap2) = grid(
-  columns: (1fr, 1fr), gutter: 10pt,
+  columns: (1fr, 1fr), gutter: 12pt,
   [#fig(path1, cap1)], [#fig(path2, cap2)]
 )
 
 // ===================== PORTADA =====================
 #block(width: 100%, height: 100%)[
-  #v(12pt)
-  #grid(columns: (auto, 1fr), gutter: 12pt, align: horizon,
-    image("presentacion/logo-tesis-ia.svg", width: 62pt),
-    [
-      #text(size: 18pt, weight: "bold", fill: rgb("#2F1B7A"))[Wayfinder]
-      #linebreak()
-      #text(size: 9.5pt, fill: luma(100))[Espacio de investigación por nodos con IA generativa]
-    ])
-  #v(70pt)
-  #text(size: 12pt, weight: "bold", fill: rgb("#4A30BD"))[INFORME DE INTERACCIÓN HUMANO-COMPUTADOR]
-  #v(12pt)
-  #text(size: 26pt, weight: "bold", fill: rgb("#2F1B7A"))[
-    Análisis de usuarios, tareas\ y modificación de la interfaz
-  ]
-  #v(16pt)
-  #text(size: 12.5pt, fill: luma(80))[
-    Prototipo Wayfinder: de la exploración por categorías a un espacio de investigación por nodos con IA generativa
-  ]
-  #v(26pt)
-  #line(length: 150pt, stroke: 2pt + rgb("#4A30BD"))
-  #v(24pt)
-  #block(fill: rgb("#F4F1FF"), stroke: 0.5pt + rgb("#CFC6F5"), radius: 8pt, inset: 16pt)[
-    #text(size: 11pt, weight: "bold", fill: rgb("#2F1B7A"))[Alumnos]
+  #align(center)[
     #v(4pt)
-    #text(size: 15pt)[
-      Iván López \
-      Jesús Alfaro
+    #text(size: 10.5pt, weight: "bold", fill: rgb("#1E2A44"))[UNIVERSIDAD NACIONAL DE SAN AGUSTÍN]
+    #v(3pt)
+    #text(size: 9.5pt, fill: luma(80))[Interacción Humano-Computador]
+    #v(10pt)
+    #line(length: 100%, stroke: 0.8pt + rgb("#1E2A44"))
+    #v(34pt)
+    #image("presentacion/logo-tesis-ia.svg", width: 72pt)
+    #v(26pt)
+    #text(size: 10pt, fill: luma(85))[INFORME DE PROYECTO]
+    #v(12pt)
+    #text(size: 24pt, weight: "bold", fill: rgb("#1E2A44"))[
+      Análisis de usuarios, tareas\ y modificación de la interfaz
     ]
-  ]
-  #v(1fr)
-  #text(size: 10.5pt, fill: luma(85))[
-    Universidad Nacional de San Agustín \
-    Interacción Humano-Computador · 2026
+    #v(14pt)
+    #text(size: 12pt, style: "italic", fill: luma(70))[
+      Prototipo Wayfinder: espacio de investigación\ por nodos con IA generativa
+    ]
+    #v(42pt)
+    #text(size: 9.5pt, fill: luma(90))[AUTORES]
+    #v(7pt)
+    #text(size: 13pt)[
+      Lopez Zegarra Ivan Alexander \
+      Alfaro Buiza Jesus Alberto
+    ]
+    #v(1fr)
+    #line(length: 45%, stroke: 0.5pt + luma(150))
+    #v(12pt)
+    #text(size: 10.5pt)[Interacción Humano-Computador]
+    #linebreak()
+    #text(size: 10.5pt, fill: luma(70))[2026]
+    #v(8pt)
   ]
 ]
 
@@ -109,8 +109,8 @@ El usuario objetivo son los *estudiantes universitarios de pregrado* que necesit
 == 1.3 Necesidades y objetivos
 
 #grid(columns: (1fr, 1fr), gutter: 12pt,
-  block(fill: rgb("#F4F1FF"), stroke: 0.5pt + rgb("#CFC6F5"), radius: 7pt, inset: 11pt)[
-    #text(weight: "bold", fill: rgb("#2F1B7A"))[Necesidades]
+  block(fill: rgb("#F4F6F9"), stroke: 0.5pt + rgb("#D5DBE5"), radius: 7pt, inset: 11pt)[
+    #text(weight: "bold", fill: rgb("#1E2A44"))[Necesidades]
     - Partir de una pregunta o de un paper base y delimitar la búsqueda.
     - Explorar papers relacionados sin perderse en listas o filtros.
     - Entender por qué un paper es relevante y por qué conviene antes que otro.
@@ -118,8 +118,8 @@ El usuario objetivo son los *estudiantes universitarios de pregrado* que necesit
     - Conservar notas, dudas y decisiones para retomar la investigación.
     - Formular nuevas preguntas a partir de los vacíos encontrados.
   ],
-  block(fill: rgb("#EAF7F4"), stroke: 0.5pt + rgb("#B9DED7"), radius: 7pt, inset: 11pt)[
-    #text(weight: "bold", fill: rgb("#0B5D54"))[Objetivos]
+  block(fill: rgb("#F4F6F9"), stroke: 0.5pt + rgb("#D5DBE5"), radius: 7pt, inset: 11pt)[
+    #text(weight: "bold", fill: rgb("#1E2A44"))[Objetivos]
     - Construir una comprensión propia del tema.
     - Elegir evidencia con criterios defendibles.
     - Producir una síntesis trazable y verificable.

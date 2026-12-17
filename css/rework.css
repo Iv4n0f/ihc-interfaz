@@ -259,3 +259,5 @@
   padding: 1px 6px; font-size: 9.3pt; box-shadow: 0 1px 2px rgba(23,22,31,.08);
 }
 .node-rw.is-collapsed .rw-head { padding-bottom: 12px; }
+
+.note-hidden-count { min-width: 30px; justify-content: center; gap: 4px; padding: 0 7px; }
