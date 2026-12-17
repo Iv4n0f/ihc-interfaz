@@ -330,25 +330,42 @@
 #v(10pt)
 #block(fill: luma(246), stroke: 0.6pt + linec, radius: 7pt, inset: 10pt)[
   #text(size: 12pt, fill: muted)[
-    *Resultados pendientes:* estas diapositivas se completan con las 5–6 sesiones y sus capturas del visor.
+    *Resultados pendientes:* las diapositivas siguientes muestran 3 capturas del visor como evidencia cualitativa.
   ]
 ]
 
 #pagebreak()
 
-// 14 · Evidencia por usuario
-#slide-title("Evidencia visual por usuario", "Mapas de calor y recorrido por tareas")
-#v(8pt)
-#grid(columns: (1fr, 1fr, 1fr), gutter: 12pt, row-gutter: 12pt,
-  placeholder("Usuario 1", "Mapa de calor + tarea + duración", h: 125pt),
-  placeholder("Usuario 2", "Mapa de calor + tarea + duración", h: 125pt),
-  placeholder("Usuario 3", "Mapa de calor + tarea + duración", h: 125pt),
-  placeholder("Usuario 4", "Mapa de calor + tarea + duración", h: 125pt),
-  placeholder("Usuario 5", "Mapa de calor + tarea + duración", h: 125pt),
-  placeholder("Usuario 6", "Mapa de calor + tarea + duración", h: 125pt)
-)
+// 14 · Evidencia visual 1
+#slide-title("Evaluación con eye tracking", "Evidencia visual 1")
 #v(6pt)
-#text(size: 10pt, fill: luma(110))[Reemplazar cada recuadro por la captura del visor (ventana de 10 s o tarea seleccionada).]
+#align(center)[
+  #block(width: 70%)[
+    #shot("presentacion/visor-01.png", "Captura del visor 1: mapa de calor y tarea observada del usuario.")
+  ]
+]
+
+#pagebreak()
+
+// 15 · Evidencia visual 2
+#slide-title("Evaluación con eye tracking", "Evidencia visual 2")
+#v(6pt)
+#align(center)[
+  #block(width: 70%)[
+    #shot("presentacion/visor-02.png", "Captura del visor 2: mapa de calor y tarea observada del usuario.")
+  ]
+]
+
+#pagebreak()
+
+// 16 · Evidencia visual 3
+#slide-title("Evaluación con eye tracking", "Evidencia visual 3")
+#v(6pt)
+#align(center)[
+  #block(width: 70%)[
+    #shot("presentacion/visor-03.png", "Captura del visor 3: mapa de calor o recorrido de tareas del usuario.")
+  ]
+]
 
 #pagebreak()
 
