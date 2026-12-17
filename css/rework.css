@@ -97,6 +97,7 @@
 .cand.p2 .cand-prio { background: var(--primary-soft); color: var(--primary-ink); }
 .cand.p3 .cand-prio { background: var(--soft); color: var(--ink2); }
 .cand.p4 { background: #FCFBFE; }
+.cand.chosen { box-shadow: 0 0 0 2px var(--primary-line); }
 .cand.p4 .cand-prio { background: transparent; color: var(--muted2); border: 1px solid var(--line); }
 .cand-copy { flex: 1 1 auto; min-width: 0; }
 .cand-title { margin: 0; font-size: 12.6px; line-height: 1.3; font-weight: 650; color: var(--ink); }
@@ -158,7 +159,7 @@
 .cmp-source { font-size: 11px; color: var(--muted); }
 
 /* Siguiente pregunta */
-.node-nextq { width: 430px; }
+.node-nextq { width: 520px; }
 .nextq-text { padding: 10px 11px; border: 1px dashed var(--primary-line); border-radius: 9px; background: var(--primary-soft2); font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--primary-dark); }
 
 /* Barra contextual de comparación */

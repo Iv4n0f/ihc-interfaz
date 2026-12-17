@@ -259,26 +259,171 @@
   var EXPLORE_INTENTS = [
     { id: 'contradice', kw: ['contradice', 'contradiga', 'contrad', 'opuesto', 'opuest', 'difiere', 'difier'] },
     { id: 'otro-metodo', kw: ['otro metodo', 'otro diseno', 'otro diseño'] },
-    { id: 'mas', kw: ['mas', 'similar', 'parecido', 'parecid', 'como este', 'relacionado'] },
-    { id: 'metodo', kw: ['metodo', 'metod', 'experimento', 'experimental', 'encuesta', 'longitudinal', 'cualitativo'] },
-    { id: 'poblacion', kw: ['poblacion', 'poblac', 'docente', 'secundaria', 'universitario'] }
+    { id: 'recientes', kw: ['reciente', 'recientes', 'nuevo', 'nuevos', 'actual', 'actuales', 'ultimo', 'ultimos'] },
+    { id: 'citados', kw: ['citado', 'citados', 'influyente', 'referente', 'mas citado', 'mas citados'] },
+    { id: 'muestra', kw: ['muestra grande', 'muestra amplia', 'muestra', 'participantes'] },
+    { id: 'mas', kw: ['mas como este', 'mas', 'similar', 'parecido', 'parecid', 'como este', 'relacionado'] },
+    { id: 'metodo', kw: ['metodo', 'metod', 'experimento', 'experimental', 'encuesta', 'longitudinal', 'cualitativo', 'revision sistematica'] },
+    { id: 'poblacion', kw: ['poblacion', 'poblac', 'docente', 'docentes', 'secundaria', 'universitario', 'universitarios'] }
   ];
+  function anchorPaperFor(n) {
+    var papersNodes = state.nodes.filter(function (x) { return x.type === 'paper'; });
+    if (papersNodes.length) return paper(papersNodes[papersNodes.length - 1].paperId);
+    var items = n.items || [];
+    if (items.length) return paper(items[0].paperId);
+    return TI.papers[0] || null;
+  }
+  function detectLocation(text, anchor) {
+    var t = norm(text), tc = t.replace(/\s+/g, '');
+    var type = null, value = null;
+    if (/\b(mismo|misma|del mismo|de la misma)\s+(pais|nacion)\b/.test(t) || /\bpais\b/.test(t)) {
+      type = 'pais'; value = anchor ? anchor.pais : null;
+    }
+    if (/\b(mismo|misma|del mismo|de la misma)\s+(region|contexto|zona)\b/.test(t) || /\bregion\b/.test(t) || /\bcontexto\b/.test(t)) {
+      type = 'contexto'; value = anchor ? anchor.attrs.contexto : null;
+    }
+    var aliases = [
+      ['estadosunidos', 'pais', 'EE.UU.'], ['eeuu', 'pais', 'EE.UU.'], ['usa', 'pais', 'EE.UU.'],
+      ['coreadelsur', 'pais', 'Corea del Sur'], ['corea', 'pais', 'Corea del Sur'],
+      ['latinoamerica', 'contexto', 'Latinoamérica'], ['americalatina', 'contexto', 'Latinoamérica'],
+      ['mexico', 'pais', 'México'], ['peru', 'pais', 'Perú'], ['china', 'pais', 'China'],
+      ['japon', 'pais', 'Japón'], ['bulgaria', 'pais', 'Bulgaria'], ['italia', 'pais', 'Italia'],
+      ['espana', 'pais', 'España'], ['europa', 'contexto', 'Europa'], ['asia', 'contexto', 'Asia']
+    ];
+    aliases.sort(function (a, b) { return b[0].length - a[0].length; });
+    for (var i = 0; i < aliases.length; i++) {
+      if (tc.indexOf(aliases[i][0]) >= 0) { type = aliases[i][1]; value = aliases[i][2]; break; }
+    }
+    if (type === 'pais' && !value && anchor && anchor.attrs && anchor.attrs.contexto) { type = 'contexto'; value = anchor.attrs.contexto; }
+    if (type && value) return { type: type, value: value, anchor: anchor };
+    return null;
+  }
+  function matchSummary(p, other) {
+    if (!other || other.id === p.id) return '';
+    var c = compareWithSeed(p, other);
+    var bits = [];
+    if (c.matches.length) bits.push('coincide en ' + c.matches.slice(0, 2).join(' y '));
+    if (p.pais && other.pais && norm(p.pais) === norm(other.pais) && c.matches.indexOf('contexto') < 0) bits.push('comparte país (' + p.pais + ')');
+    return bits.join('; ');
+  }
+  function promptReason(p, prev, intent, loc, anchor, seedId, question) {
+    var id = intent ? intent.id : '';
+    var summary = matchSummary(p, anchor);
+    if (id === 'ubicacion' && loc) {
+      if (loc.type === 'pais') {
+        var sameP = norm(p.pais) === norm(loc.value);
+        var r = 'Es de ' + (p.pais || 'un país no indicado') + (p.attrs.contexto ? ' (' + p.attrs.contexto + ')' : '') + '.';
+        if (sameP) {
+          if (loc.anchor && loc.anchor.id !== p.id) r += ' Coincide con ' + loc.anchor.short + ' en el país (' + loc.value + ').';
+          else r += ' Coincide con el país que pediste.';
+          if (summary) r += ' Además ' + summary + '.';
+        } else if (loc.anchor && p.attrs.contexto && anchor && p.attrs.contexto === anchor.attrs.contexto) {
+          r += ' No hay más papers de ' + loc.value + ' disponibles; comparte región (' + p.attrs.contexto + ') con ' + loc.anchor.short + '.';
+        } else r += ' No coincide con el país solicitado (' + loc.value + '), pero queda como complemento.';
+        r += ' Hallazgo: ' + (p.finding || 'sin dato') + '.';
+        return r;
+      }
+      var sameC = norm(p.attrs.contexto) === norm(loc.value);
+      var r2 = 'Pertenece a la región ' + (p.attrs.contexto || 'no indicada') + (p.pais ? ' (' + p.pais + ')' : '') + '.';
+      if (sameC) {
+        if (loc.anchor && loc.anchor.id !== p.id) r2 += ' Coincide con ' + loc.anchor.short + ' en la región (' + loc.value + ').';
+        else r2 += ' Coincide con la región que pediste.';
+        if (summary) r2 += ' Además ' + summary + '.';
+      } else r2 += ' No coincide con la región solicitada (' + loc.value + '), pero queda como complemento.';
+      r2 += ' Hallazgo: ' + (p.finding || 'sin dato') + '.';
+      return r2;
+    }
+    if (id === 'contradice') {
+      var r3 = 'Su hallazgo es «' + (p.finding || 'sin dato') + '».';
+      if (anchor && anchor.id !== p.id && p.dir && anchor.dir && norm(p.dir) !== norm(anchor.dir)) r3 += ' Difiere de ' + anchor.short + ' («' + anchor.finding + '»).';
+      else if (anchor && anchor.id !== p.id) r3 += ' Se prioriza para contrastar matices frente a ' + anchor.short + '.';
+      else r3 += ' Se prioriza por aportar un resultado opuesto o mixto.';
+      return r3;
+    }
+    if (id === 'otro-metodo' || id === 'metodo') {
+      var r4 = 'Usa ' + (p.attrs.diseno || 'un diseño no indicado');
+      if (anchor && anchor.id !== p.id && p.attrs.diseno && anchor.attrs.diseno && norm(p.attrs.diseno) !== norm(anchor.attrs.diseno)) r4 += ', distinto al método de ' + anchor.short + ' (' + anchor.attrs.diseno + ')';
+      r4 += '.';
+      if (id === 'metodo') r4 += ' Coincide con el método que pediste' + (p.attrs.poblacion ? ' y trabaja con ' + p.attrs.poblacion.toLowerCase() : '') + '.';
+      if (summary) r4 += ' Además ' + summary + '.';
+      return r4;
+    }
+    if (id === 'poblacion') {
+      var r5 = 'Trabaja con ' + (p.attrs.poblacion || 'población no indicada') + (p.pais ? ' en ' + p.pais : '') + '.';
+      if (anchor && anchor.id !== p.id && p.attrs.poblacion && norm(p.attrs.poblacion) === norm(anchor.attrs.poblacion)) r5 += ' Coincide con la población de ' + anchor.short + '.';
+      else r5 += ' Coincide con la población que pediste.';
+      if (summary) r5 += ' Además ' + summary + '.';
+      return r5;
+    }
+    if (id === 'recientes') {
+      var r6 = 'Es de ' + p.year + ', uno de los estudios más recientes de la selección.';
+      if (summary) r6 += ' ' + capFirst(summary) + '.';
+      return r6;
+    }
+    if (id === 'citados') {
+      var r7 = 'Tiene ' + p.citas + ' citas, una de las referencias más citadas del conjunto.';
+      if (summary) r7 += ' ' + capFirst(summary) + '.';
+      return r7;
+    }
+    if (id === 'muestra') {
+      var r8 = 'Tiene una muestra amplia (n = ' + p.n + ')' + (p.pais ? ' en ' + p.pais : '') + '.';
+      if (summary) r8 += ' ' + capFirst(summary) + '.';
+      return r8;
+    }
+    if (id === 'mas') {
+      var r9 = 'Se relaciona con ' + (anchor && anchor.id !== p.id ? anchor.short : 'tu pregunta');
+      if (summary) r9 += ': ' + summary;
+      else r9 += ' por el tema central de la búsqueda';
+      return r9 + '.';
+    }
+    if (summary) return capFirst(summary) + '.';
+    if (idxFallback(question)) return 'Se relaciona con tu pregunta por el tema central de la búsqueda.';
+    return 'Se relaciona con tu pregunta por el tema central de la búsqueda.';
+  }
+  function idxFallback(q) { return queryTerms(q || '').length > 0; }
+  function capFirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function describePromptItems(chosen, seedId, question, intent, text, anchor, loc) {
+    var prev = null;
+    return chosen.map(function (it) {
+      var p = paper(it.paperId); if (!p) return null;
+      var reason = promptReason(p, prev, intent, loc, anchor, seedId, question);
+      prev = p;
+      return { paperId: p.id, reason: reason };
+    }).filter(Boolean);
+  }
   function askExplore(n, text) {
     var t = norm(text), seed = n.seedId ? paper(n.seedId) : null;
     var question = n.question || state.question;
     var ordered = rankedItems(n.seedId, question).slice();
-    var intent = matchIntent(text, EXPLORE_INTENTS);
+    var anchor = anchorPaperFor(n);
+    var basePaper = seed || anchor;
+    var loc = detectLocation(text, anchor);
+    var intent = loc ? { id: 'ubicacion' } : matchIntent(text, EXPLORE_INTENTS);
     var msg = '';
-    if (intent && intent.id === 'contradice') {
-      var dir = seed && seed.dir;
+    if (intent && intent.id === 'ubicacion') {
+      if (loc) {
+        ordered.sort(function (a, b) {
+          var pa = paper(a.paperId), pb = paper(b.paperId);
+          function locScore(p) {
+            var va = loc.type === 'pais' ? p.pais : p.attrs.contexto;
+            var s = va && norm(va) === norm(loc.value) ? 3 : 0;
+            if (loc.type === 'pais' && loc.anchor && p.attrs.contexto && p.attrs.contexto === loc.anchor.attrs.contexto) s += 2;
+            return s;
+          }
+          return locScore(pb) - locScore(pa);
+        });
+        msg = loc.type === 'pais' ? 'Nuevas recomendaciones de ' + loc.value + '.' : 'Nuevas recomendaciones de la región ' + loc.value + '.';
+      } else msg = 'Nuevas recomendaciones según la ubicación.';
+    } else if (intent && intent.id === 'contradice') {
+      var dir = basePaper && basePaper.dir;
       ordered.sort(function (a, b) {
         var pa = paper(a.paperId), pb = paper(b.paperId);
         var sa = (!dir || pa.dir !== dir) ? 3 : 0, sb = (!dir || pb.dir !== dir) ? 3 : 0;
         return sb - sa;
       });
-      msg = 'Nuevas recomendaciones: papers que contradicen o difieren del paper base.';
+      msg = 'Nuevas recomendaciones: papers que contradicen o difieren de la referencia.';
     } else if (intent && intent.id === 'otro-metodo') {
-      var baseDesign = seed ? seed.attrs.diseno : null;
+      var baseDesign = basePaper && basePaper.attrs ? basePaper.attrs.diseno : null;
       var filtered = ordered.filter(function (it) { return !baseDesign || paper(it.paperId).attrs.diseno !== baseDesign; });
       if (filtered.length) ordered = filtered.concat(ordered.filter(function (it) { return filtered.indexOf(it) < 0; }));
       msg = 'Nuevas recomendaciones con otro método' + (baseDesign ? ' distinto a ' + baseDesign : '') + '.';
@@ -289,6 +434,15 @@
       });
       if (filteredBy.length) ordered = filteredBy.concat(ordered.filter(function (it) { return filteredBy.indexOf(it) < 0; }));
       msg = intent.id === 'metodo' ? 'Nuevas recomendaciones según el método mencionado.' : 'Nuevas recomendaciones según la población mencionada.';
+    } else if (intent && intent.id === 'recientes') {
+      ordered.sort(function (a, b) { var pa = paper(a.paperId), pb = paper(b.paperId); return (pb.year || 0) - (pa.year || 0) || (pb.citas || 0) - (pa.citas || 0); });
+      msg = 'Nuevas recomendaciones: los estudios más recientes primero.';
+    } else if (intent && intent.id === 'citados') {
+      ordered.sort(function (a, b) { var pa = paper(a.paperId), pb = paper(b.paperId); return (pb.citas || 0) - (pa.citas || 0); });
+      msg = 'Nuevas recomendaciones: las referencias más citadas primero.';
+    } else if (intent && intent.id === 'muestra') {
+      ordered.sort(function (a, b) { var pa = paper(a.paperId), pb = paper(b.paperId); return (pb.n || 0) - (pa.n || 0); });
+      msg = 'Nuevas recomendaciones: las muestras más amplias primero.';
     } else if (intent && intent.id === 'mas') {
       msg = 'Nuevas recomendaciones relacionadas con tu pregunta.';
     } else {
@@ -317,7 +471,19 @@
       var chosenIds2 = chosen.map(function (x) { return x.paperId; });
       chosen = chosen.concat(ordered.filter(function (it) { return included.indexOf(it.paperId) < 0 && chosenIds2.indexOf(it.paperId) < 0; }).slice(0, 4 - chosen.length));
     }
-    n.items = reasonItemsByIds(chosen.map(function (x) { return x.paperId; }), n.seedId, question);
+    n.items = describePromptItems(chosen, n.seedId, question, intent, text, anchor, loc);
+    if (intent && intent.id === 'ubicacion' && loc && n.items.length) {
+      var hasMatch = n.items.some(function (it) {
+        var pp = paper(it.paperId);
+        if (!pp) return false;
+        return loc.type === 'pais' ? norm(pp.pais) === norm(loc.value) : norm(pp.attrs.contexto) === norm(loc.value);
+      });
+      if (!hasMatch) {
+        msg = loc.type === 'pais'
+          ? 'No hay más papers de ' + loc.value + ' disponibles; se muestran opciones de la misma región o complementarias.'
+          : 'No hay más papers de la región ' + loc.value + ' disponibles; se muestran opciones complementarias.';
+      }
+    }
     n.status = msg;
   }
   var COMPARE_INTENTS = [
@@ -456,7 +622,7 @@
         '<div class="cand-actions"><button type="button" class="rw-btn' + (picked ? ' on' : '') + '" data-act="include-paper" data-node="' + n.id + '" data-paper="' + p.id + '">' + (picked ? 'En el análisis ✓' : 'Incluir en análisis') + '</button></div></div>';
     }).join('');
     return '<article class="' + nodeClass(n, 'node-explore') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'layers', 'IT-2 · Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', 'Cada paper indica su prioridad y por qué se relaciona contigo.') +
+      headerHTML(n, 'layers', 'IT-2 · Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', (n.mode === 'child' && n.question ? 'A partir de: ' + n.question : 'Cada paper indica su prioridad y por qué se relaciona contigo.')) +
       '<div class="rw-body">' +
         '<div class="cand-list">' + cands + '</div>' +
         (n.status ? '<p class="rw-status">' + esc(n.status) + '</p>' : '') +
@@ -529,19 +695,26 @@
         '<details class="cmp-sec" open><summary>Hallazgos, síntesis y fuentes</summary><div class="rich">' + TI.renderBlocks(rest) + '</div></details>' +
         renderQa(n) +
         '<form class="rw-prompt" data-form="compare-prompt" data-act="compare-prompt" data-node="' + n.id + '"><input type="text" placeholder="Pregunta: diferencias, coincidencias, vacíos, verificar…" aria-label="Preguntar sobre la comparación"><button type="submit" data-act="compare-ask">Preguntar</button></form>' +
-        '<div class="rw-actions"><button type="button" class="rw-btn" data-act="next-question" data-node="' + n.id + '">Crear siguiente pregunta</button>' +
-        '<button type="button" class="rw-btn' + (n.saved ? ' on' : '') + '" data-act="save-node" data-node="' + n.id + '">' + (n.saved ? 'Guardado ★' : 'Guardar síntesis') + '</button></div>' +
+        '<div class="rw-actions"><button type="button" class="rw-btn" data-act="next-question" data-node="' + n.id + '">Crear siguiente pregunta</button></div>' +
       '</div>' + endZone(n) + '</article>';
   }
   function nextqHTML(n) {
-    var p = n.sourcePaperId ? paper(n.sourcePaperId) : null;
+    var options = (n.options && n.options.length) ? n.options : [{ priority: 'Mayor prioridad', cls: 'p1', text: n.text || 'Nueva pregunta de investigación', reason: 'Pregunta generada desde la comparación.' }];
+    var prios = ['Mayor prioridad', 'Prioridad alta', 'Prioridad media', 'Prioridad complementaria'];
+    var classes = ['p1', 'p2', 'p3', 'p4'];
+    var cards = options.slice(0, 4).map(function (opt, i) {
+      var pr = opt.priority || prios[Math.min(i, prios.length - 1)];
+      var cl = opt.cls || classes[Math.min(i, classes.length - 1)];
+      var chosen = n.chosen === i ? ' chosen' : '';
+      return '<div class="cand ' + cl + chosen + '">' +
+        '<div class="cand-top"><div class="cand-copy"><span class="cand-prio">' + esc(pr) + '</span>' +
+        '<p class="cand-title">' + esc(opt.text) + '</p></div></div>' +
+        '<p class="cand-why"><b>Por qué:</b> ' + esc(opt.reason) + '</p>' +
+        '<div class="cand-actions"><button type="button" class="rw-btn' + (n.chosen === i ? ' on' : '') + '" data-act="explore-question" data-node="' + n.id + '" data-index="' + i + '">' + (n.chosen === i ? 'Exploración creada ✓' : 'Explorar esta pregunta') + '</button></div></div>';
+    }).join('');
     return '<article class="' + nodeClass(n, 'node-nextq') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'help', 'IT-4 · Conservar y continuar', 'Siguiente pregunta', 'Nace de los vacíos de la comparación') +
-      '<div class="rw-body">' +
-        '<div class="nextq-text">' + esc(n.text) + '</div>' +
-        '<div class="rw-actions"><button type="button" class="rw-btn" data-act="explore-question" data-node="' + n.id + '">Explorar desde esta pregunta</button></div>' +
-        '<p class="rw-hint">' + (p ? 'Se explorarán papers relacionados con ' + esc(p.short) + ' y con esta nueva pregunta.' : 'Inicia otra ronda de exploración.') + '</p>' +
-      '</div>' + endZone(n) + '</article>';
+      headerHTML(n, 'help', 'IT-4 · Conservar y continuar', 'Siguientes preguntas de investigación', 'Opciones priorizadas a partir de los vacíos de la comparación') +
+      '<div class="rw-body"><div class="cand-list">' + cards + '</div></div>' + endZone(n) + '</article>';
   }
   function nodeHTML(n) {
     if (n.type === 'root') return rootHTML(n);
@@ -721,14 +894,62 @@
     var n = addNode({ type: 'compare', parentId: criteriaNode.id, paperIds: criteriaNode.paperIds.slice(), criteria: chosen.map(function (c) { return { key: c.key, label: c.label, on: true }; }) });
     save(); renderAll(); centerOn(n.id); announce('Comparación generada.');
   }
+  function buildQuestionOptions(papers) {
+    function uniq(fn) {
+      var out = [];
+      papers.forEach(function (p) { var v = fn(p); if (v && out.indexOf(v) < 0) out.push(v); });
+      return out;
+    }
+    var neg = papers.filter(function (p) { return p.dir === 'neg'; });
+    var pos = papers.filter(function (p) { return p.dir === 'pos'; });
+    var pobs = uniq(function (p) { return p.attrs.poblacion; });
+    var pob = pobs[0] || 'estudiantes universitarios';
+    var countries = uniq(function (p) { return p.pais; });
+    var contexts = uniq(function (p) { return p.attrs.contexto; });
+    var designs = uniq(function (p) { return p.attrs.diseno; });
+    var instruments = uniq(function (p) { return p.instrument; });
+    var options = [];
+    if (neg.length && pos.length) {
+      options.push({ priority: 'Mayor prioridad', cls: 'p1',
+        text: '¿Qué condiciones de uso explican que la IA reduzca el pensamiento crítico en ' + neg[0].short + ' pero lo mejore en ' + pos[0].short + '?',
+        reason: neg[0].short + ' reporta «' + neg[0].finding + '» y ' + pos[0].short + ' reporta «' + pos[0].finding + '». La diferencia está en cómo se usó la IA (' + [neg[0].attrs.herramienta, pos[0].attrs.herramienta].filter(Boolean).join(' frente a ') + ') y en la tarea medida.' });
+    } else {
+      var a0 = papers[0];
+      options.push({ priority: 'Mayor prioridad', cls: 'p1',
+        text: '¿Qué condiciones de uso de la IA explican el efecto observado en ' + pob.toLowerCase() + '?',
+        reason: a0.short + ' reporta «' + (a0.findingLong || a0.finding) + '». La comparación todavía no separa el efecto del tipo de uso y del acompañamiento.' });
+    }
+    if (designs.length > 1 || instruments.length > 1) {
+      var text2 = instruments.length > 1
+        ? '¿Cómo cambia la conclusión al medir el pensamiento crítico con ' + instruments[0] + ' frente a ' + instruments[1] + '?'
+        : '¿Qué método permite comparar mejor el efecto: ' + designs[0] + ' frente a ' + designs[1] + '?';
+      options.push({ priority: 'Prioridad alta', cls: 'p2', text: text2,
+        reason: 'Los estudios comparados usan ' + designs.join(', ').toLowerCase() + (instruments.length > 1 ? ' y miden con ' + instruments.join(' y ') : '') + '. Cambiar el diseño o el instrumento puede explicar conclusiones distintas.' });
+    } else {
+      var lim0 = papers[0];
+      options.push({ priority: 'Prioridad alta', cls: 'p2',
+        text: '¿Qué efecto tiene el uso de la IA con acompañamiento guiado frente a uso libre en ' + pob.toLowerCase() + '?',
+        reason: lim0.short + ' limita su alcance: «' + (lim0.limitPaper || 'los resultados corresponden a un solo contexto') + '». Falta una comparación directa entre ambos tipos de uso.' });
+    }
+    var allContexts = ['Latinoamérica', 'Europa', 'Asia', 'EE.UU.'];
+    var missingCtx = allContexts.filter(function (c) { return contexts.indexOf(c) < 0; });
+    var missingPop = ['Universitarios', 'Secundaria', 'Docentes'].filter(function (p) { return pobs.indexOf(p) < 0; });
+    var ctxTarget = missingCtx.length ? missingCtx[0] : null;
+    var popTarget = missingPop.length ? missingPop[0].toLowerCase() : 'otras poblaciones';
+    options.push({ priority: 'Prioridad media', cls: 'p3',
+      text: ctxTarget ? '¿Se mantiene el efecto en ' + pob.toLowerCase() + ' de ' + ctxTarget + '?' : '¿Se mantiene el efecto en ' + popTarget + '?',
+      reason: 'La evidencia comparada proviene de ' + (countries.length ? countries.join(', ') : 'los países de la selección') + ' y se concentra en ' + pobs.join(', ').toLowerCase() + '. ' + (ctxTarget ? 'No hay estudios en ' + ctxTarget + ' dentro de la selección.' : 'Faltan muestras de ' + popTarget + '.') });
+    var limPaper = papers.filter(function (p) { return p.limitPaper; })[0] || papers[0];
+    options.push({ priority: 'Prioridad complementaria', cls: 'p4',
+      text: '¿Cómo cambia el efecto con acompañamiento docente sostenido durante un año?',
+      reason: limPaper.short + ' señala como limitación: «' + (limPaper.limitPaper || 'el seguimiento es breve') + '». Un estudio longitudinal permitiría ver si el efecto se mantiene.' });
+    return options.slice(0, 4);
+  }
   function nextQuestionFrom(compareNode) {
     pushHistory();
     var papers = compareNode.paperIds.map(paper).filter(Boolean);
-    var text = '¿Cómo cambia el efecto de la IA cuando se usa con acompañamiento guiado frente a uso libre en ' + ((papers[0] && papers[0].attrs.poblacion) || 'estudiantes universitarios').toLowerCase() + '?';
-    if (papers.some(function (p) { return p.dir === 'neg'; }) && papers.some(function (p) { return p.dir === 'pos'; })) {
-      text = '¿Qué condiciones de uso explican que la IA mejore o reduzca el pensamiento crítico en ' + ((papers[0] && papers[0].attrs.poblacion) || 'estudiantes universitarios').toLowerCase() + '?';
-    }
-    var n = addNode({ type: 'nextq', parentId: compareNode.id, text: text, sourcePaperId: compareNode.paperIds[0] || null });
+    var options = buildQuestionOptions(papers);
+    var n = addNode({ type: 'nextq', parentId: compareNode.id, text: options[0] ? options[0].text : 'Nueva pregunta de investigación', options: options, sourcePaperId: compareNode.paperIds[0] || null });
     save(); renderAll(); centerOn(n.id);
   }
   function addNote(n, text) {
@@ -753,7 +974,7 @@
         '<article class="help-card"><div><h3>1 · Pregunta inicial</h3><p>Escribe tu tema o pregunta. La IA muestra qué entendió y recomienda papers ordenados por importancia, explicando por qué.</p></div></article>' +
         '<article class="help-card"><div><h3>2 · Exploración</h3><p>Incluye papers en el análisis. Desde el nodo de exploración pide «más como este», «que lo contradiga» u «otro método».</p></div></article>' +
         '<article class="help-card"><div><h3>3 · Papers y comparación</h3><p>Despliega problema, método, resultados y limitaciones. Pregunta dentro de cada paper. Selecciona dos o más y prepara la comparación con tus criterios.</p></div></article>' +
-        '<article class="help-card"><div><h3>4 · Conservar y continuar</h3><p>Agrega notas ocultables a los nodos, guarda papers o la síntesis y crea la siguiente pregunta para una nueva exploración.</p></div></article>' +
+        '<article class="help-card"><div><h3>4 · Conservar y continuar</h3><p>Agrega notas ocultables a los nodos, guarda papers y elige entre varias siguientes preguntas priorizadas para una nueva exploración.</p></div></article>' +
       '</div>' +
       '<p class="rw-hint" style="margin-top:12px">Cada nodo tiene «−» para colapsarlo a información básica y «×» para cerrar su rama y ocultar sus hijos sin borrarlos. Puedes arrastrar cualquier nodo desde su cabecera y usar «Restablecer distribución automática» para volver al orden calculado.</p>' +
       '<div class="dialog-actions"><button type="button" class="btn-primary" data-act="dialog-close" data-autofocus>Entendido</button></div>';
@@ -787,7 +1008,7 @@
       if (!q) return;
       pushHistory();
       var explore = state.nodes.filter(function (x) { return x.type === 'explore' && x.parentId === n.id; })[0];
-      var items = rankedItems(n.seedId, q).slice(0, 6);
+      var items = rankedItems(n.seedId, q).slice(0, 4);
       if (explore) {
         explore.question = q; explore.items = items; explore.status = 'Actualicé la exploración con tu nuevo enfoque.';
         explore.qa = explore.qa || []; explore.qa.push({ q: 'Ajustar pregunta: ' + q, key: 'ajuste', msg: 'Exploración recalculada.' });
@@ -868,8 +1089,12 @@
     if (act === 'run-compare' && n) { runCompare(n); return; }
     if (act === 'next-question' && n) { nextQuestionFrom(n); return; }
     if (act === 'explore-question' && n) {
+      var optIdx = parseInt(btn.getAttribute('data-index') || '0', 10) || 0;
+      var opt = n.options && n.options[optIdx];
+      var qNew = opt ? opt.text : n.text;
       pushHistory();
-      var exp = createExploration(n.id, n.sourcePaperId, n.text, 'exp');
+      n.chosen = optIdx;
+      var exp = createExploration(n.id, null, qNew, 'exp');
       save(); renderAll(); centerOn(exp.id);
       return;
     }
