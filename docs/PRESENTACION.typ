@@ -55,6 +55,10 @@
   #text(size: 11pt, fill: luma(105))[#caption]
 ]
 
+#let capture(path) = block(width: 100%, stroke: 0.7pt + linec, radius: 6pt, inset: 0pt, clip: true)[
+  #image(path, width: 100%)
+]
+
 #let placeholder(label, note, h: 130pt) = block(
   width: 100%, height: h, fill: luma(248), stroke: (paint: luma(175), thickness: 0.9pt, dash: "dashed"), radius: 7pt, inset: 10pt
 )[
@@ -342,7 +346,7 @@
 #v(6pt)
 #align(center)[
   #block(width: 70%)[
-    #shot("presentacion/visor-01.png", "Captura del visor 1: mapa de calor y tarea observada del usuario.")
+    #capture("presentacion/visor-01.png")
   ]
 ]
 
@@ -352,8 +356,8 @@
 #slide-title("Evaluación con eye tracking", "Comparación: recorte y atención en la barra")
 #v(6pt)
 #grid(columns: (1.04fr, 0.96fr), gutter: 14pt,
-  shot("presentacion/comparacion-antes.png", "Antes: la tabla comparativa quedaba recortada con barras internas."),
-  shot("presentacion/comparacion-heatmap.png", "Heatmap: la mirada se concentra en la barra de desplazamiento y no en el contenido.")
+  capture("presentacion/comparacion-antes.png"),
+  capture("presentacion/comparacion-heatmap.png")
 )
 
 #pagebreak()
@@ -363,7 +367,7 @@
 #v(6pt)
 #align(center)[
   #block(width: 70%)[
-    #shot("presentacion/visor-03.png", "Captura del visor 3: mapa de calor o recorrido de tareas del usuario.")
+    #capture("presentacion/visor-03.png")
   ]
 ]
 
@@ -374,7 +378,7 @@
 #v(6pt)
 #align(center)[
   #block(width: 70%)[
-    #shot("presentacion/visor-04.png", "Captura del visor 4: mapa de calor o recorrido de tareas del usuario.")
+    #capture("presentacion/visor-04.png")
   ]
 ]
 
