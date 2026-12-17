@@ -20,10 +20,22 @@
   font-size: 15px; line-height: 1.5; color: var(--ink); outline: none;
 }
 .start-card textarea:focus { border-color: var(--primary); background: #fff; box-shadow: var(--ring); }
-.start-row { display: flex; align-items: flex-end; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
-.start-seed { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
-.start-seed select { height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 9px; background: #fff; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
-.start-row .btn-primary { min-height: 40px; padding: 0 22px; font-size: 13.5px; border-radius: 10px; }
+.start-upload {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px;
+  padding: 13px 15px; border: 1.5px dashed var(--primary-line); border-radius: 12px;
+  background: var(--primary-soft2); cursor: pointer; user-select: none;
+}
+.start-upload:hover { border-color: var(--primary); background: #EFEAFF; }
+.start-upload-ic {
+  width: 38px; height: 38px; border-radius: 10px; flex: 0 0 38px;
+  display: grid; place-items: center; background: #fff; color: var(--primary-ink);
+  border: 1px solid #DDD4FF;
+}
+.start-upload-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.start-upload-copy strong { font-size: 12.6px; color: var(--primary-dark); font-weight: 700; }
+.start-upload-copy small { font-size: 11px; color: var(--muted); }
+.start-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.start-actions .btn-primary { min-height: 40px; padding: 0 24px; font-size: 13.5px; border-radius: 10px; }
 .start-hint { margin: 14px 0 0 !important; font-size: 11.5px !important; color: var(--faint) !important; }
 .form-error { margin: 8px 0 0 !important; color: var(--red); font-size: 12px; font-weight: 600; }
 

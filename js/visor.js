@@ -54,6 +54,14 @@
     'IT-3': 'Contrastar y sintetizar papers',
     'IT-4': 'Conservar el proceso'
   };
+  var V3_TASKS = {
+    'IT-0': 'Operar la interfaz',
+    'IT-1': 'Explorar y filtrar papers',
+    'IT-2': 'Analizar papers',
+    'IT-2.1': 'Analizar: consulta individual',
+    'IT-2.2': 'Analizar: comparación',
+    'IT-3': 'Guardar y organizar evidencia'
+  };
   var LEGACY_TASK_MAP = {
     'IT-0': 'IT-0',
     'IT-1': 'IT-1',
@@ -61,18 +69,14 @@
     'IT-3': 'IT-2.2',
     'IT-4': 'IT-3'
   };
-  var V3_TO_V4_TASK = {
-    'IT-0': 'IT-0',
-    'IT-1': 'IT-2',
-    'IT-2': 'IT-3',
-    'IT-2.1': 'IT-3',
-    'IT-2.2': 'IT-3',
-    'IT-3': 'IT-4',
-    'IT-4': 'IT-4'
-  };
 
   function htaTaskName(id, fallback) {
     return HTA_TASKS[id] || fallback || id || 'Sin tarea';
+  }
+
+  function taskNameFor(session, id, fallback) {
+    if (session && session.taskVersion === '3tareas-v1') return V3_TASKS[id] || fallback || id || 'Sin tarea';
+    return htaTaskName(id, fallback);
   }
 
   function legacyTaskId(id) {
@@ -389,7 +393,6 @@
   function normalizeSession(raw) {
     var s = raw || {};
     var wasLegacy = !s.taskVersion;
-    var wasV3 = s.taskVersion === '3tareas-v1';
     s.points = (s.points || []).slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
     s.duration = s.duration || ((s.points.length ? s.points[s.points.length - 1].t : 0) + 100);
     s.snapshots = (s.snapshots || []).filter(function (snap) {
@@ -397,6 +400,7 @@
     }).sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
     s.events = (s.events || []).slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
     s.tasks = (s.tasks || []).slice().sort(function (a, b) { return (a.start || 0) - (b.start || 0); });
+    if (!s.tasks.length) s.tasks = deriveTasks(s, wasLegacy);
     if (wasLegacy) {
       s.tasks.forEach(function (task, i) {
         var oldId = task.id;
@@ -412,25 +416,7 @@
         if (snap.taskId) { snap.taskId = legacyTaskId(snap.taskId); snap.taskName = htaTaskName(snap.taskId, snap.taskName); }
       });
       s.taskVersion = '3tareas-v1';
-      wasV3 = true;
     }
-    if (wasV3) {
-      function mapV3(id) { return V3_TO_V4_TASK[id] || id; }
-      s.tasks.forEach(function (task, i) {
-        task.id = mapV3(task.id);
-        task.name = htaTaskName(task.id, task.name);
-        task.uid = task.id + '-v4-' + (i + 1);
-      });
-      s.events.forEach(function (ev) {
-        if (ev.taskId) { ev.taskId = mapV3(ev.taskId); ev.taskName = htaTaskName(ev.taskId, ev.taskName); }
-      });
-      s.points.forEach(function (p) { if (p.taskId) p.taskId = mapV3(p.taskId); });
-      s.snapshots.forEach(function (snap) {
-        if (snap.taskId) { snap.taskId = mapV3(snap.taskId); snap.taskName = htaTaskName(snap.taskId, snap.taskName); }
-      });
-      s.taskVersion = '4tareas-v1';
-    }
-    if (!s.tasks.length) s.tasks = deriveTasks(s, false);
     s.tasks = s.tasks.filter(function (t) { return t && t.start != null && t.end != null; });
     var onlyAuto = !s.tasks.length || s.tasks.every(function (t) { return t.auto || t.source === 'auto'; }) ||
       (s.tasks.length === 1 && s.tasks[0].id === 'ALL');
@@ -500,7 +486,7 @@
       var id = ev.taskId ? (mapLegacy ? legacyTaskId(ev.taskId) : ev.taskId) : inferEventTask(ev);
       if (!id) return;
       if (!current || current.id !== id) {
-        current = { id: id, name: htaTaskName(id, ev.taskName), start: ev.t || 0, end: ev.t || 0, auto: true, source: 'auto' };
+        current = { id: id, name: taskNameFor(session, id, ev.taskName), start: ev.t || 0, end: ev.t || 0, auto: true, source: 'auto' };
         groups.push(current);
       }
       current.end = Math.max(current.end, ev.t || 0);

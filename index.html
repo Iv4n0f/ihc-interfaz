@@ -106,10 +106,11 @@
         <label for="start-input" class="sr-only">Pregunta o tema de investigación</label>
         <textarea id="start-input" rows="4" maxlength="600" placeholder="Ej.: ¿Cómo afecta la IA generativa al pensamiento crítico de universitarios?"></textarea>
         <p class="form-error" id="start-error" role="alert" hidden>Escribe una pregunta o tema para empezar.</p>
-        <div class="start-row">
-          <label class="start-seed" for="seed-select">Paper base (opcional)
-            <select id="seed-select"></select>
-          </label>
+        <div class="start-upload" aria-label="Adjuntar paper base (demostración visual)">
+          <span class="start-upload-ic" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></svg></span>
+          <span class="start-upload-copy"><strong>Arrastra tu paper base aquí</strong><small>o selecciona un PDF · hasta 20 MB · opcional</small></span>
+        </div>
+        <div class="start-actions">
           <button type="submit" class="btn-primary">Empezar</button>
         </div>
       </form>
@@ -141,7 +142,7 @@
       <label class="gaze-heat-select-label" for="gaze-heat-select">Sesión <select id="gaze-heat-select"></select></label>
       <button type="button" class="btn-quiet" id="gaze-heat-download">Descargar JSON</button>
       <button type="button" class="btn-quiet" id="gaze-heat-delete">Borrar sesión</button>
-      <a class="btn-quiet gaze-viewer-link" href="visor.html" target="_blank" rel="noopener">Abrir visor</a>
+      <a class="btn-quiet gaze-viewer-link" href="visor.html">Abrir visor</a>
       <button type="button" class="btn-quiet" id="gaze-heat-close">Cerrar</button>
     </header>
     <div class="gaze-heat-empty" id="gaze-heat-empty" hidden>Esta sesión no tiene puntos suficientes.</div>

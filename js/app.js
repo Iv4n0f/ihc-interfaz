@@ -8,7 +8,7 @@
   var el = {
     canvas: $('#canvas'), wrap: $('#world-wrap'), world: $('#world'), edges: $('#edges'), labels: $('#edge-labels'),
     start: $('#start-screen'), startForm: $('#start-form'), startInput: $('#start-input'), startError: $('#start-error'),
-    seedSelect: $('#seed-select'), headerQ: $('#header-question'), stats: $('#stats'), compareBar: $('#compare-bar'),
+    headerQ: $('#header-question'), stats: $('#stats'), compareBar: $('#compare-bar'),
     compareBarText: $('#compare-bar-text'), dialog: $('#dialog'), scrim: $('#scrim'), toast: $('#toast'),
     zoomPct: $('#zoom-pct')
   };
@@ -342,7 +342,7 @@
     var seed = n.seedId ? paper(n.seedId) : null;
     var terms = queryTerms(n.question).slice(0, 4);
     return '<article class="node node-rw node-root-rw" data-node="' + n.id + '">' +
-      headerHTML(n, 'cap', 'IT-1 · Pregunta inicial', n.question, seed ? 'Paper base: ' + seed.short : 'Sin paper base · exploración desde tu pregunta') +
+      headerHTML(n, 'cap', 'IT-1 · Pregunta inicial', n.question, seed ? 'Paper base: ' + seed.short : 'Exploración desde tu pregunta') +
       '<div class="rw-body">' +
         '<div class="rw-block"><h4>Esto entendí de tu solicitud</h4><p>Quieres explorar <b>' + esc(n.question) + '</b>' + (seed ? ' a partir de <b>' + esc(seed.short) + '</b>.' : '.') + ' Me enfocaré en estos conceptos:</p>' +
         '<div class="kw-list" style="margin-top:6px">' + (terms.length ? terms.map(function (t) { return '<span class="kw">' + esc(t) + '</span>'; }).join('') : '<span class="kw">tema general</span>') + '</div></div>' +
@@ -473,10 +473,6 @@
       el.headerQ.title = state.started ? state.question : '';
     }
     if (el.start) el.start.hidden = !!state.started;
-    // Selector de paper base
-    if (el.seedSelect && !el.seedSelect.options.length) {
-      el.seedSelect.innerHTML = '<option value="">Sin paper base (empezar desde mi pregunta)</option>' + TI.papers.map(function (p) { return '<option value="' + p.id + '">' + esc(p.short + ' — ' + p.title) + '</option>'; }).join('');
-    }
     if (!state.started) {
       if (el.world) el.world.innerHTML = '';
       if (el.edges) el.edges.innerHTML = '';
@@ -643,7 +639,7 @@
   function resetAll() {
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
     state = defaultState(); history = []; redoStack = []; view = { tx: 30, ty: 30, s: 0.82 };
-    closeDialog(); renderAll(); if (el.startInput) el.startInput.value = ''; if (el.seedSelect) el.seedSelect.value = '';
+    closeDialog(); renderAll(); if (el.startInput) el.startInput.value = '';
   }
   function openDialog(html) {
     if (!el.dialog || !el.scrim) return;
@@ -675,7 +671,7 @@
       var q = el.startInput.value.trim();
       if (!q) { el.startError.hidden = false; el.startInput.focus(); return; }
       el.startError.hidden = true;
-      startResearch(q, el.seedSelect ? el.seedSelect.value : '');
+      startResearch(q, '');
     });
     el.startInput.addEventListener('input', function () { if (el.startInput.value.trim()) el.startError.hidden = true; });
   }
