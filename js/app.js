@@ -931,21 +931,28 @@
     var n = addNode({ type: 'criteria', parentId: parentIds[0], parentIds: parentIds, paperIds: sel.map(function (x) { return x.paperId; }), criteria: defaults });
     save(); renderAll(); centerOn(n.id); announce('Criterios listos para editar.');
   }
+  function syncCompareWithCriteria(criteriaNode) {
+    var existing = state.nodes.filter(function (x) { return x.type === 'compare' && x.parentId === criteriaNode.id; })[0];
+    if (!existing) return null;
+    var chosen = (criteriaNode.criteria || []).filter(function (c) { return c.on; });
+    if (!chosen.length) return null;
+    existing.paperIds = criteriaNode.paperIds.slice();
+    existing.criteria = chosen.map(function (c) { return { key: c.key, label: c.label, on: true }; });
+    existing.qa = [];
+    return existing;
+  }
   function runCompare(criteriaNode) {
     var chosen = (criteriaNode.criteria || []).filter(function (c) { return c.on; });
     if (!chosen.length) { toast('Elige al menos un criterio.'); return; }
     var existing = state.nodes.filter(function (x) { return x.type === 'compare' && x.parentId === criteriaNode.id; })[0];
     pushHistory();
-    var critCopy = chosen.map(function (c) { return { key: c.key, label: c.label, on: true }; });
     if (existing) {
-      existing.paperIds = criteriaNode.paperIds.slice();
-      existing.criteria = critCopy;
-      existing.qa = [];
+      syncCompareWithCriteria(criteriaNode);
       save(); renderAll(); centerOn(existing.id); announce('Comparación actualizada.');
       toast('Comparación actualizada con los nuevos criterios.');
       return;
     }
-    var n = addNode({ type: 'compare', parentId: criteriaNode.id, paperIds: criteriaNode.paperIds.slice(), criteria: critCopy });
+    var n = addNode({ type: 'compare', parentId: criteriaNode.id, paperIds: criteriaNode.paperIds.slice(), criteria: chosen.map(function (c) { return { key: c.key, label: c.label, on: true }; }) });
     save(); renderAll(); centerOn(n.id); announce('Comparación generada.');
   }
   function buildQuestionOptions(papers) {
@@ -1080,6 +1087,7 @@
       pushHistory();
       n.criteria = n.criteria || [];
       n.criteria.push({ key: 'custom:' + norm(label).replace(/\s+/g, '-'), label: label, on: true });
+      syncCompareWithCriteria(n);
       save(); renderAll();
     } else if (kind === 'compare-prompt' && n) {
       var text3 = form.querySelector('input').value.trim(); if (!text3) return;
@@ -1097,7 +1105,8 @@
     if (!n || !n.criteria) return;
     pushHistory();
     n.criteria.forEach(function (c) { if (c.key === key) c.on = cb.checked; });
-    save();
+    syncCompareWithCriteria(n);
+    save(); renderAll();
   });
 
   document.addEventListener('click', function (e) {
