@@ -173,7 +173,29 @@
     if (existing) return existing;
     return addNode({ type: 'paper', parentId: parentId, paperId: paperId, selected: false, saved: false });
   }
-  function selectedPaperNodes() { return state.nodes.filter(function (n) { return n.type === 'paper' && n.selected; }); }
+  function isHiddenByClosed(n) {
+    var pid = n.parentId;
+    while (pid) {
+      var p = node(pid);
+      if (!p) break;
+      if (p.closed) return true;
+      pid = p.parentId;
+    }
+    return false;
+  }
+  function visibleNodes() { return state.nodes.filter(function (n) { return !isHiddenByClosed(n); }); }
+  function selectedPaperNodes() { return visibleNodes().filter(function (n) { return n.type === 'paper' && n.selected; }); }
+  function descendantCount(id) {
+    var count = 0;
+    state.nodes.forEach(function (n) {
+      var pid = n.parentId;
+      while (pid) {
+        if (pid === id) { count += 1; break; }
+        var p = node(pid); if (!p) break; pid = p.parentId;
+      }
+    });
+    return count;
+  }
   function ensureNotes(n) { if (!Array.isArray(n.notes)) n.notes = []; return n.notes; }
 
   /* ---------- Prompts internos ---------- */
@@ -335,13 +357,40 @@
     }).join('') + '</div>';
   }
   function headerHTML(n, ic, kicker, title, sub) {
-    return '<header class="rw-head"><span class="rw-ic">' + icon(ic, 16) + '</span><div class="rw-head-copy"><span class="rw-kicker">' + kicker + '</span><h3>' + esc(title) + '</h3>' + (sub ? '<span class="rw-sub">' + esc(sub) + '</span>' : '') + '</div></header>';
+    var collapsed = !!n.collapsed;
+    var actions = '<div class="rw-head-actions">' +
+      '<button type="button" class="rw-icon-btn" data-act="toggle-collapse" data-node="' + n.id + '" aria-label="' + (collapsed ? 'Expandir nodo a información completa' : 'Colapsar nodo a información básica') + '" title="' + (collapsed ? 'Mostrar información completa' : 'Colapsar a información básica') + '">' + (collapsed ? '+' : '−') + '</button>' +
+      '<button type="button" class="rw-icon-btn" data-act="close-node" data-node="' + n.id + '" aria-label="Cerrar nodo y sus ramas hijas" title="Cerrar nodo y sus ramas hijas">×</button>' +
+    '</div>';
+    return '<header class="rw-head"><span class="rw-ic">' + icon(ic, 16) + '</span><div class="rw-head-copy"><span class="rw-kicker">' + kicker + '</span><h3>' + esc(title) + '</h3>' + (sub ? '<span class="rw-sub">' + esc(sub) + '</span>' : '') + '</div>' + actions + '</header>';
+  }
+  function nodeClass(n, extra) {
+    return 'node node-rw ' + (extra || '') + (n.collapsed ? ' is-collapsed' : '');
+  }
+  function nodeTitle(n) {
+    if (n.type === 'root') return n.question;
+    if (n.type === 'explore') { var s = n.seedId ? paper(n.seedId) : null; return s ? 'Exploración desde ' + s.short : 'Exploración recomendada'; }
+    if (n.type === 'paper') { var p = paper(n.paperId); return p ? p.short + ' — ' + p.title : 'Paper'; }
+    if (n.type === 'criteria') return 'Criterios para comparar ' + n.paperIds.length + ' papers';
+    if (n.type === 'compare') return 'Comparación de ' + n.paperIds.length + ' papers';
+    if (n.type === 'nextq') return n.text;
+    return 'Nodo';
+  }
+  function closedHTML(n) {
+    var ic = n.type === 'root' ? 'cap' : n.type === 'explore' ? 'layers' : n.type === 'paper' ? 'file' : n.type === 'criteria' ? 'checkCircle' : n.type === 'compare' ? 'columns' : 'help';
+    var hidden = descendantCount(n.id);
+    var kicker = n.type === 'root' ? 'Pregunta cerrada' : n.type === 'nextq' ? 'Siguiente pregunta cerrada' : 'Rama cerrada';
+    return '<article class="node node-rw node-closed" data-node="' + n.id + '">' +
+      '<div class="closed-inner"><span class="rw-ic">' + icon(ic, 16) + '</span>' +
+      '<div class="closed-copy"><span class="closed-kicker">' + kicker + '</span><h3>' + esc(nodeTitle(n)) + '</h3>' +
+      '<small>' + (hidden ? hidden + (hidden === 1 ? ' nodo hijo oculto' : ' nodos hijos ocultos') : 'Sin ramas hijas') + ' · conservado</small></div>' +
+      '<button type="button" class="rw-btn" data-act="open-node" data-node="' + n.id + '">Abrir</button></div></article>';
   }
 
   function rootHTML(n) {
     var seed = n.seedId ? paper(n.seedId) : null;
     var terms = queryTerms(n.question).slice(0, 4);
-    return '<article class="node node-rw node-root-rw" data-node="' + n.id + '">' +
+    return '<article class="' + nodeClass(n, 'node-root-rw') + '" data-node="' + n.id + '">' +
       headerHTML(n, 'cap', 'IT-1 · Pregunta inicial', n.question, seed ? 'Paper base: ' + seed.short : 'Exploración desde tu pregunta') +
       '<div class="rw-body">' +
         '<div class="rw-block"><h4>Esto entendí de tu solicitud</h4><p>Quieres explorar <b>' + esc(n.question) + '</b>' + (seed ? ' a partir de <b>' + esc(seed.short) + '</b>.' : '.') + ' Me enfocaré en estos conceptos:</p>' +
@@ -363,7 +412,7 @@
         '<div class="cand-actions"><button type="button" class="rw-btn' + (picked ? ' on' : '') + '" data-act="include-paper" data-node="' + n.id + '" data-paper="' + p.id + '">' + (picked ? 'En el análisis ✓' : 'Incluir en análisis') + '</button></div></div>';
     }).join('');
     var hintKinds = seed ? 'más como este · que lo contradiga · otro método' : 'más papers · que lo contradiga · método · población';
-    return '<article class="node node-rw node-explore" data-node="' + n.id + '">' +
+    return '<article class="' + nodeClass(n, 'node-explore') + '" data-node="' + n.id + '">' +
       headerHTML(n, 'layers', 'IT-2 · Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', 'Ordenados de mayor a menor importancia; cada uno explica por qué está ahí.') +
       '<div class="rw-body">' +
         '<div class="cand-list">' + cands + '</div>' +
@@ -390,7 +439,7 @@
     var secHTML = secs.map(function (s) {
       return '<details class="p-sec"><summary><span>' + s.label + '</span><span class="p-sec-preview">' + esc(s.preview) + '</span></summary><div class="p-sec-body">' + s.html + '</div></details>';
     }).join('');
-    return '<article class="node node-rw node-paper' + (n.selected ? ' selected' : '') + '" data-node="' + n.id + '">' +
+    return '<article class="' + nodeClass(n, 'node-paper' + (n.selected ? ' selected' : '')) + '" data-node="' + n.id + '">' +
       headerHTML(n, 'file', 'Paper · ' + (n.selected ? 'en análisis' : 'candidato'), p.short + ' — ' + p.title, p.etal + ' · ' + p.year) +
       '<div class="rw-body">' + badges +
         '<div class="rw-actions">' +
@@ -408,7 +457,7 @@
     var rows = (n.criteria || []).map(function (c) {
       return '<label class="crit-row"><input type="checkbox" class="crit-check" data-node="' + n.id + '" data-key="' + esc(c.key) + '"' + (c.on ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
     }).join('');
-    return '<article class="node node-rw node-criteria" data-node="' + n.id + '">' +
+    return '<article class="' + nodeClass(n, 'node-criteria') + '" data-node="' + n.id + '">' +
       headerHTML(n, 'checkCircle', 'IT-3 · Criterios', 'Elige los criterios para comparar', n.paperIds.length + ' papers seleccionados') +
       '<div class="rw-body">' +
         '<p class="rw-hint">Marca, desmarca o agrega criterios. La comparación se construirá solo con lo que elijas.</p>' +
@@ -433,7 +482,7 @@
     }).join('');
     var base = TI.answers.make('comparar', n.paperIds);
     var rest = (base.blocks || []).filter(function (b) { return b.t !== 'table'; });
-    return '<article class="node node-rw node-compare-rw" data-node="' + n.id + '" style="--compare-width:' + width + 'px">' +
+    return '<article class="' + nodeClass(n, 'node-compare-rw') + '" data-node="' + n.id + '" style="--compare-width:' + width + 'px">' +
       headerHTML(n, 'columns', 'IT-3 · Comparación y síntesis', 'Comparación de ' + papers.length + ' papers', 'Criterios elegidos por ti · tabla compacta sin scroll interno') +
       '<div class="rw-body">' +
         '<div class="rw-actions">' + activeCrit.map(function (c) { return '<span class="p-badge">' + esc(c.label) + '</span>'; }).join('') + '</div>' +
@@ -448,7 +497,7 @@
   }
   function nextqHTML(n) {
     var p = n.sourcePaperId ? paper(n.sourcePaperId) : null;
-    return '<article class="node node-rw node-nextq" data-node="' + n.id + '">' +
+    return '<article class="' + nodeClass(n, 'node-nextq') + '" data-node="' + n.id + '">' +
       headerHTML(n, 'help', 'IT-4 · Conservar y continuar', 'Siguiente pregunta', 'Nace de los vacíos de la comparación') +
       '<div class="rw-body">' +
         '<div class="nextq-text">' + esc(n.text) + '</div>' +
@@ -457,6 +506,7 @@
       '</div></article>';
   }
   function nodeHTML(n) {
+    if (n.closed) return closedHTML(n);
     if (n.type === 'root') return rootHTML(n);
     if (n.type === 'explore') return exploreHTML(n);
     if (n.type === 'paper') return paperHTML(n);
@@ -480,7 +530,7 @@
       updateStats();
       return;
     }
-    if (el.world) el.world.innerHTML = state.nodes.map(nodeHTML).join('');
+    if (el.world) el.world.innerHTML = visibleNodes().map(nodeHTML).join('');
     updateStats();
     layout();
     applyView();
@@ -504,16 +554,18 @@
   function layout() {
     pos = {}; ui.nodeSizes = {};
     if (!state.started) return;
-    state.nodes.forEach(function (n) {
+    var vis = visibleNodes();
+    vis.forEach(function (n) {
       var dom = el.world.querySelector('[data-node="' + n.id + '"]');
       if (dom) ui.nodeSizes[n.id] = { w: dom.offsetWidth || 320, h: dom.offsetHeight || 120 };
       else ui.nodeSizes[n.id] = { w: 320, h: 120 };
     });
     var children = {};
-    state.nodes.forEach(function (n) {
-      var pid = n.parentId || (n.id === 'root' ? null : 'root');
+    vis.forEach(function (n) {
+      if (n.id === 'root') return;
+      var pid = n.parentId || 'root';
       if (!children[pid]) children[pid] = [];
-      if (n.id !== 'root') children[pid].push(n.id);
+      children[pid].push(n.id);
     });
     var GAP_X = 110, GAP_Y = 34;
     function placeChildren(pid) {
@@ -544,7 +596,8 @@
     applyPositions();
   }
   function applyPositions() {
-    state.nodes.forEach(function (n) {
+    var vis = visibleNodes();
+    vis.forEach(function (n) {
       var dom = el.world.querySelector('[data-node="' + n.id + '"]');
       var p = pos[n.id];
       if (dom && p) dom.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px)';
@@ -554,7 +607,7 @@
   function drawEdges() {
     if (!el.edges) return;
     var paths = '', labels = '';
-    state.nodes.forEach(function (n) {
+    visibleNodes().forEach(function (n) {
       if (n.id === 'root' || !n.parentId) return;
       var a = pos[n.parentId], b = pos[n.id];
       if (!a || !b) return;
@@ -656,7 +709,7 @@
         '<article class="help-card"><div><h3>3 · Papers y comparación</h3><p>Despliega problema, método, resultados y limitaciones. Pregunta dentro de cada paper. Selecciona dos o más y prepara la comparación con tus criterios.</p></div></article>' +
         '<article class="help-card"><div><h3>4 · Conservar y continuar</h3><p>Agrega notas ocultables a los nodos, guarda papers o la síntesis y crea la siguiente pregunta para una nueva exploración.</p></div></article>' +
       '</div>' +
-      '<p class="rw-hint" style="margin-top:12px">Puedes arrastrar cualquier nodo desde su cabecera y usar «Restablecer distribución automática» para volver al orden calculado.</p>' +
+      '<p class="rw-hint" style="margin-top:12px">Cada nodo tiene «−» para colapsarlo a información básica y «×» para cerrar su rama y ocultar sus hijos sin borrarlos. Puedes arrastrar cualquier nodo desde su cabecera y usar «Restablecer distribución automática» para volver al orden calculado.</p>' +
       '<div class="dialog-actions"><button type="button" class="btn-primary" data-act="dialog-close" data-autofocus>Entendido</button></div>';
   }
   function resetDialogHTML() {
@@ -730,6 +783,9 @@
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
     var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-node'), n = id ? node(id) : null;
+    if (act === 'toggle-collapse' && n) { pushHistory(); n.collapsed = !n.collapsed; save(); renderAll(); return; }
+    if (act === 'close-node' && n) { pushHistory(); n.closed = true; save(); renderAll(); return; }
+    if (act === 'open-node' && n) { pushHistory(); n.closed = false; save(); renderAll(); centerOn(n.id); return; }
     if (act === 'help') { openDialog(helpHTML()); return; }
     if (act === 'reset') { openDialog(resetDialogHTML()); return; }
     if (act === 'dialog-close') { closeDialog(); return; }

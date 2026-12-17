@@ -20,7 +20,7 @@ La interfaz es un espacio de investigación en **una sola vista**, organizado po
 4. **Papers:** pulsa **Incluir en análisis** para crear su nodo. Cada nodo tiene secciones colapsables (Problema, Método, Resultados, Limitaciones), un prompt interno, notas visuales que se pueden ocultar sin borrarse, guardar y **Explorar desde este paper**.
 5. **Criterios y comparación (IT-3):** selecciona dos o más papers, pulsa **Preparar comparación**, elige o agrega criterios y pulsa **Generar comparación**. La tabla es compacta, adaptable y sin scrollbars internas. El nodo de comparación permite preguntar por diferencias, coincidencias, vacíos o fuentes.
 6. **Conservar y continuar (IT-4):** añade notas ocultables a los nodos, guarda papers o la síntesis y crea la siguiente pregunta desde la comparación para iniciar otra exploración.
-7. **Organización:** los nodos se acomodan automáticamente en horizontal/vertical según la bifurcación; puedes arrastrarlos desde su cabecera y usar **Restablecer distribución automática**.
+7. **Organización:** los nodos se acomodan automáticamente en horizontal/vertical según la bifurcación; puedes arrastrarlos desde su cabecera y usar **Restablecer distribución automática**. Cada nodo tiene **−** para colapsarse a información básica y **×** para cerrar su rama y ocultar sus hijos sin borrarlos; al abrirlo reaparecen con su estado.
 8. **Seguimiento ocular y visor:** se conservan las sesiones, mapas de calor y el visor de estados HTML/CSS con las nuevas tareas IT-1, IT-2, IT-3 e IT-4.
 
 ## Importante
