@@ -273,8 +273,13 @@
 
   function mergeSessions(server, local) {
     var byId = new Map();
-    (local || []).forEach(function (s) { if (s && s.id) byId.set(s.id, s); });
-    (server || []).forEach(function (s) { if (s && s.id) byId.set(s.id, s); });
+    // Si el servidor está disponible, sus sesiones son la fuente completa
+    // (incluyen las capturas HTML). Las copias locales sin capturas no se mezclan.
+    if (Array.isArray(server)) {
+      server.forEach(function (s) { if (s && s.id) byId.set(s.id, s); });
+    } else {
+      (local || []).forEach(function (s) { if (s && s.id) byId.set(s.id, s); });
+    }
     return Array.from(byId.values()).sort(function (a, b) {
       return (Number(a.order) || 0) - (Number(b.order) || 0) ||
         String(a.id).localeCompare(String(b.id));
@@ -1190,20 +1195,38 @@
     return url + (url.indexOf('?') < 0 ? '?v=2' : '');
   }
 
+  function missingCaptureDoc() {
+    return '<!doctype html><html lang="es"><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#F6F5F9;color:#565267;font:14px Inter,system-ui,sans-serif;display:grid;place-items:center;text-align:center}div{padding:24px;max-width:360px;line-height:1.5}</style></head><body><div><strong>Captura no disponible</strong><br>No se encontró el estado HTML de este momento.</div></body></html>';
+  }
+
+  function loadFrameDoc(iframe, url) {
+    if (!iframe || !url) return;
+    var cached = state.htmlCache.get(url);
+    if (cached) {
+      iframe.removeAttribute('src');
+      iframe.srcdoc = cached;
+      return;
+    }
+    iframe.removeAttribute('srcdoc');
+    iframe.removeAttribute('src');
+    fetch(url, { cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('No encontrado'); return res.text(); })
+      .then(function (text) {
+        state.htmlCache.set(url, text);
+        if (iframe.dataset.docUrl === url) { iframe.removeAttribute('src'); iframe.srcdoc = text; }
+      })
+      .catch(function () {
+        if (iframe.dataset.docUrl === url) { iframe.removeAttribute('src'); iframe.srcdoc = missingCaptureDoc(); }
+      });
+  }
+
   function setIframeDoc(iframe, snap) {
     if (!iframe) return;
     var url = snapHTML(snap);
     if (!url) return;
     if (iframe.dataset.docUrl === url) return;
     iframe.dataset.docUrl = url;
-    var cached = state.htmlCache.get(url);
-    if (cached) {
-      iframe.removeAttribute('src');
-      iframe.srcdoc = cached;
-    } else {
-      iframe.removeAttribute('srcdoc');
-      iframe.src = url;
-    }
+    loadFrameDoc(iframe, url);
   }
 
   function createStageFrame(url, snap) {
@@ -1215,9 +1238,7 @@
     frame.setAttribute('loading', 'eager');
     frame.dataset.docUrl = url;
     frame.classList.add('is-pool-hidden');
-    var cached = state.htmlCache.get(url);
-    if (cached) frame.srcdoc = cached;
-    else frame.src = url;
+    loadFrameDoc(frame, url);
     if (el.stagePool) el.stagePool.appendChild(frame);
     state.stageFrames.set(url, frame);
     if (snap) fitSnapshotFrame(frame, snap);
