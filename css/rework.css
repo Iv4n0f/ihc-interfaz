@@ -89,7 +89,15 @@
 }
 .cand.picked { border-color: var(--primary-line); background: var(--primary-soft2); }
 .cand-top { display: flex; align-items: flex-start; gap: 8px; }
-.cand-rank { flex: 0 0 25px; width: 25px; height: 25px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.cand-prio { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 20px; font-size: 9.6px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: var(--soft); color: var(--muted); white-space: nowrap; }
+.cand.p1 { border-color: var(--primary); background: var(--primary-soft2); box-shadow: 0 1px 4px rgba(74,48,189,.10); }
+.cand.p1 .cand-prio { background: var(--primary); color: #fff; }
+.cand.p1 .cand-title { font-size: 13.2px; }
+.cand.p2 { border-color: #C9BFF2; }
+.cand.p2 .cand-prio { background: var(--primary-soft); color: var(--primary-ink); }
+.cand.p3 .cand-prio { background: var(--soft); color: var(--ink2); }
+.cand.p4 { background: #FCFBFE; }
+.cand.p4 .cand-prio { background: transparent; color: var(--muted2); border: 1px solid var(--line); }
 .cand-copy { flex: 1 1 auto; min-width: 0; }
 .cand-title { margin: 0; font-size: 12.6px; line-height: 1.3; font-weight: 650; color: var(--ink); }
 .cand-meta { display: block; margin-top: 2px; font-size: 10.8px; color: var(--muted); }
@@ -155,12 +163,16 @@
 
 /* Barra contextual de comparación */
 .compare-bar {
-  position: absolute; left: 20px; bottom: 20px; z-index: 12;
-  display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 13px;
-  border: 1px solid var(--primary-line); border-radius: 12px; background: #fff; box-shadow: var(--elev-2);
-  font-size: 12px; font-weight: 600; color: var(--ink2);
+  position: absolute; left: 50%; top: 16px; bottom: auto; transform: translateX(-50%); z-index: 22;
+  display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px;
+  border: 1.5px solid var(--primary); border-radius: 14px; background: #fff; box-shadow: var(--elev-3);
+  font-size: 12.6px; font-weight: 700; color: var(--primary-dark);
 }
-.compare-bar .btn-primary { min-height: 32px; font-size: 12px; border-radius: 8px; }
+.compare-bar .btn-primary {
+  min-height: 38px; padding: 0 18px; font-size: 12.8px; font-weight: 700; border-radius: 10px;
+  box-shadow: 0 2px 0 rgba(0,0,0,.16), var(--elev-1);
+}
+.compare-bar .btn-primary::after { content: ' →'; }
 
 /* Prompt interno */
 .rw-prompt input::placeholder { color: var(--faint); }
@@ -200,3 +212,36 @@
 .node-closed h3 { margin: 2px 0 0; font-size: 12.4px; line-height: 1.3; font-weight: 650; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .node-closed small { display: block; margin-top: 3px; font-size: 10.4px; color: var(--muted); }
 .node-closed .rw-btn { flex: 0 0 auto; }
+
+
+/* Contador sutil de notas en nodos colapsados */
+.rw-note-count {
+  display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+  padding: 2px 6px; border-radius: 20px; background: var(--amber-soft);
+  border: 1px solid #E8D9A8; color: var(--amber-ink);
+  font-size: 10px; font-weight: 800; line-height: 1.2;
+}
+.rw-note-count .ic { width: 11px; height: 11px; }
+.node-rw.is-collapsed .rw-head { align-items: center; }
+.node-rw.is-collapsed .rw-head-copy h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
+/* Botón fijo de deshacer */
+.undo-fab {
+  position: absolute; right: 20px; bottom: 20px; z-index: 25;
+  display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px;
+  border: 1px solid var(--line2); border-radius: 11px; background: #fff; color: var(--ink2);
+  font-size: 12.2px; font-weight: 700; box-shadow: var(--elev-2);
+}
+.undo-fab:hover:not(:disabled) { border-color: var(--primary-line); background: var(--primary-soft2); color: var(--primary-dark); }
+.undo-fab:disabled { opacity: .42; cursor: not-allowed; box-shadow: var(--elev-1); }
+@media (max-width: 720px) { .undo-fab span { display: none; } .undo-fab { padding: 0 11px; } }
+
+/* Estado de ramas hijas cerradas sin compactar el nodo */
+.branch-status {
+  margin: -2px 12px 10px; padding: 7px 9px; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; border: 1px dashed var(--primary-line); border-radius: 8px;
+  background: var(--primary-soft2); color: var(--primary-dark); font-size: 11px; font-weight: 600;
+}
+.branch-status .rw-btn { min-height: 25px; font-size: 10.5px; padding: 0 8px; }
+.cand-copy .cand-prio { margin-bottom: 5px; }

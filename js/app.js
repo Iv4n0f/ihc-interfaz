@@ -10,7 +10,7 @@
     start: $('#start-screen'), startForm: $('#start-form'), startInput: $('#start-input'), startError: $('#start-error'),
     headerQ: $('#header-question'), stats: $('#stats'), compareBar: $('#compare-bar'),
     compareBarText: $('#compare-bar-text'), dialog: $('#dialog'), scrim: $('#scrim'), toast: $('#toast'),
-    zoomPct: $('#zoom-pct')
+    zoomPct: $('#zoom-pct'), undoFab: $('#undo-fab')
   };
   var view = { tx: 30, ty: 30, s: 0.82 };
   var ui = { nodeSizes: {}, drag: null, pan: null, lastCreated: null, fitNext: false };
@@ -131,17 +131,44 @@
         if (d.length) reason += ' Difiere en ' + d.slice(0, 2).join(', ') + '.';
         if (idx === 0) reason = 'Mayor prioridad: ' + reason;
         else {
-          var why = (prev.matches.length > m.length) ? 'comparte menos criterios (' + m.length + ' frente a ' + prev.matches.length + ')' : 'tiene menos citas o años de diferencia';
-          reason = 'Prioridad ' + (idx + 1) + ': ' + reason + ' Se recomienda después de ' + prev.paper.short + ' porque ' + why + '.';
+          var why = (prev.matches.length > m.length) ? 'comparte menos criterios con el paper base' : 'tiene menos citas o años de diferencia';
+          reason = reason + ' Queda después de ' + prev.paper.short + ' porque ' + why + '.';
         }
       } else {
         var hitText = it.hits.length ? it.hits.slice(0, 3).join(', ') : 'el tema de IA y pensamiento crítico';
-        reason = (idx === 0 ? 'Mayor prioridad: ' : 'Prioridad ' + (idx + 1) + ': ') + 'se relaciona con tu pregunta por ' + hitText + '.';
+        reason = (idx === 0 ? 'Mayor prioridad: ' : '') + 'se relaciona con tu pregunta por ' + hitText + '.';
         if (idx > 0) reason += ' Queda después de ' + prev.paper.short + ' por menor afinidad temática o menos citas.';
       }
       prev = it;
       return { paperId: p.id, reason: reason };
     });
+  }
+
+  function reasonItemsByIds(ids, seedId, question) {
+    var seed = seedId ? paper(seedId) : null;
+    var terms = queryTerms(question || '');
+    var prev = null;
+    return ids.map(function (pid, idx) {
+      var p = paper(pid); if (!p) return null;
+      var reason;
+      if (seed) {
+        var c = compareWithSeed(p, seed);
+        reason = 'Coincide con ' + seed.short + ' en ' + (c.matches.length ? c.matches.join(', ') : 'el tema general') + '.';
+        if (c.diffs.length) reason += ' Difiere en ' + c.diffs.slice(0, 2).join(', ') + '.';
+        if (idx === 0) reason = 'Mayor prioridad: ' + reason;
+        else {
+          var prevC = compareWithSeed(prev, seed);
+          var why = prevC.matches.length > c.matches.length ? 'comparte menos criterios con el paper base' : 'tiene menos citas o años de diferencia';
+          reason += ' Queda después de ' + prev.short + ' porque ' + why + '.';
+        }
+      } else {
+        var blob = paperBlob(p), hits = terms.filter(function (term) { return blob.indexOf(term) >= 0; });
+        reason = (idx === 0 ? 'Mayor prioridad: ' : '') + 'se relaciona con tu pregunta por ' + (hits.length ? hits.slice(0, 3).join(', ') : 'el tema de IA y pensamiento crítico') + '.';
+        if (idx > 0) reason += ' Queda después de ' + prev.short + ' por menor afinidad temática o menos citas.';
+      }
+      prev = p;
+      return { paperId: pid, reason: reason };
+    }).filter(Boolean);
   }
 
   /* ---------- Creación de nodos ---------- */
@@ -157,15 +184,15 @@
     state.seedId = seedId || null;
     state.seq = 1;
     var root = addNode({ id: 'root', idPrefix: 'root', type: 'root', question: state.question, seedId: state.seedId, parentId: null });
-    var items = rankedItems(state.seedId, state.question).slice(0, 6);
-    addNode({ type: 'explore', parentId: root.id, seedId: state.seedId, question: state.question, mode: 'initial', items: items, showAll: false, status: '' });
+    var items = rankedItems(state.seedId, state.question).slice(0, 4);
+    addNode({ type: 'explore', parentId: root.id, seedId: state.seedId, question: state.question, mode: 'initial', items: items, status: '' });
     history = []; redoStack = [];
     save(); ui.fitNext = true; renderAll(); applyView();
     announce('Exploración iniciada.');
   }
   function createExploration(parentId, seedId, question, prefix) {
-    var items = rankedItems(seedId, question).slice(0, 6);
-    var n = addNode({ type: 'explore', parentId: parentId, seedId: seedId || null, question: question || '', mode: 'child', items: items, showAll: false, status: '' });
+    var items = rankedItems(seedId, question).slice(0, 4);
+    var n = addNode({ type: 'explore', parentId: parentId, seedId: seedId || null, question: question || '', mode: 'child', items: items, status: '' });
     return n;
   }
   function paperNodeFor(paperId, parentId) {
@@ -238,50 +265,60 @@
   ];
   function askExplore(n, text) {
     var t = norm(text), seed = n.seedId ? paper(n.seedId) : null;
-    var base = rankedItems(n.seedId, n.question || state.question);
+    var question = n.question || state.question;
+    var ordered = rankedItems(n.seedId, question).slice();
     var intent = matchIntent(text, EXPLORE_INTENTS);
-    var items = base.slice(), msg = '';
+    var msg = '';
     if (intent && intent.id === 'contradice') {
       var dir = seed && seed.dir;
-      items.sort(function (a, b) {
+      ordered.sort(function (a, b) {
         var pa = paper(a.paperId), pb = paper(b.paperId);
         var sa = (!dir || pa.dir !== dir) ? 3 : 0, sb = (!dir || pb.dir !== dir) ? 3 : 0;
         return sb - sa;
       });
-      msg = 'Priorizo papers que contradicen o difieren del paper base.';
+      msg = 'Nuevas recomendaciones: papers que contradicen o difieren del paper base.';
     } else if (intent && intent.id === 'otro-metodo') {
       var baseDesign = seed ? seed.attrs.diseno : null;
-      var filtered = items.filter(function (it) { return !baseDesign || paper(it.paperId).attrs.diseno !== baseDesign; });
-      if (filtered.length) items = filtered.concat(items.filter(function (it) { return filtered.indexOf(it) < 0; }));
-      msg = 'Priorizo papers con otro método' + (baseDesign ? ' distinto a ' + baseDesign : '') + '.';
+      var filtered = ordered.filter(function (it) { return !baseDesign || paper(it.paperId).attrs.diseno !== baseDesign; });
+      if (filtered.length) ordered = filtered.concat(ordered.filter(function (it) { return filtered.indexOf(it) < 0; }));
+      msg = 'Nuevas recomendaciones con otro método' + (baseDesign ? ' distinto a ' + baseDesign : '') + '.';
     } else if (intent && (intent.id === 'metodo' || intent.id === 'poblacion')) {
-      var term = t;
-      var filteredBy = items.filter(function (it) {
+      var filteredBy = ordered.filter(function (it) {
         var p = paper(it.paperId), blob = norm([p.attrs.diseno, p.attrs.poblacion, p.instrument, p.attrs.herramienta].join(' '));
         return t.split(' ').some(function (w) { return w.length > 3 && blob.indexOf(w) >= 0; });
       });
-      if (filteredBy.length) items = filteredBy.concat(items.filter(function (it) { return filteredBy.indexOf(it) < 0; }));
-      msg = intent.id === 'metodo' ? 'Priorizo papers según el método mencionado.' : 'Priorizo papers según la población mencionada.';
+      if (filteredBy.length) ordered = filteredBy.concat(ordered.filter(function (it) { return filteredBy.indexOf(it) < 0; }));
+      msg = intent.id === 'metodo' ? 'Nuevas recomendaciones según el método mencionado.' : 'Nuevas recomendaciones según la población mencionada.';
     } else if (intent && intent.id === 'mas') {
-      n.showAll = true;
-      msg = 'Amplío la lista de papers relacionados con mayor prioridad arriba.';
+      msg = 'Nuevas recomendaciones relacionadas con tu pregunta.';
     } else {
       var terms = queryTerms(text);
       if (terms.length) {
-        items.sort(function (a, b) {
+        ordered.sort(function (a, b) {
           var ba = paperBlob(paper(a.paperId)), bb = paperBlob(paper(b.paperId));
           var sa = terms.filter(function (x) { return ba.indexOf(x) >= 0; }).length;
           var sb = terms.filter(function (x) { return bb.indexOf(x) >= 0; }).length;
           return sb - sa;
         });
-        msg = 'No reconocí una palabra clave exacta; reordené los papers según «' + text.trim() + '».';
-      } else msg = 'Prueba con: más como este, que lo contradiga, otro método o una población.';
+        msg = 'Nuevas recomendaciones según tu búsqueda.';
+      } else msg = 'Nuevas recomendaciones relacionadas.';
     }
-    n.items = items.slice(0, n.showAll ? items.length : 6);
+    var included = state.nodes.filter(function (x) { return x.type === 'paper'; }).map(function (x) { return x.paperId; });
+    var prevIds = (n.items || []).map(function (x) { return x.paperId; });
+    function take(exclude) {
+      return ordered.filter(function (it) { return included.indexOf(it.paperId) < 0 && exclude.indexOf(it.paperId) < 0; });
+    }
+    var chosen = take(prevIds).slice(0, 4);
+    if (chosen.length < 4) {
+      var chosenIds = chosen.map(function (x) { return x.paperId; });
+      chosen = chosen.concat(take(prevIds.concat(chosenIds)).slice(0, 4 - chosen.length));
+    }
+    if (chosen.length < 4) {
+      var chosenIds2 = chosen.map(function (x) { return x.paperId; });
+      chosen = chosen.concat(ordered.filter(function (it) { return included.indexOf(it.paperId) < 0 && chosenIds2.indexOf(it.paperId) < 0; }).slice(0, 4 - chosen.length));
+    }
+    n.items = reasonItemsByIds(chosen.map(function (x) { return x.paperId; }), n.seedId, question);
     n.status = msg;
-    n.qa = n.qa || [];
-    n.qa.push({ q: text, key: intent ? intent.id : 'consulta', msg: msg });
-    n.qa = n.qa.slice(-3);
   }
   var COMPARE_INTENTS = [
     { id: 'diferencias', kw: ['diferencia', 'difieren', 'difier', 'contraste'] },
@@ -322,6 +359,13 @@
   }
 
   /* ---------- Helpers de render ---------- */
+  function branchStatusHTML(n) {
+    if (!n.closed) return '';
+    var hidden = descendantCount(n.id);
+    return '<div class="branch-status"><span>' + (hidden ? hidden + (hidden === 1 ? ' nodo oculto en ramas hijas' : ' nodos ocultos en ramas hijas') : 'Ramas hijas cerradas') + '</span>' +
+      '<button type="button" class="rw-btn" data-act="open-node" data-node="' + n.id + '">Mostrar</button></div>';
+  }
+  function endZone(n) { return branchStatusHTML(n) + noteZone(n); }
   function noteZone(n) {
     var notes = ensureNotes(n);
     var expanded = notes.filter(function (x) { return !x.collapsed; });
@@ -358,9 +402,14 @@
   }
   function headerHTML(n, ic, kicker, title, sub) {
     var collapsed = !!n.collapsed;
-    var actions = '<div class="rw-head-actions">' +
+    var noteCount = ensureNotes(n).length;
+    var noteBadge = (collapsed && noteCount) ? '<span class="rw-note-count" title="' + noteCount + (noteCount === 1 ? ' nota anclada' : ' notas ancladas') + '" aria-label="' + noteCount + (noteCount === 1 ? ' nota' : ' notas') + '">' + icon('pen', 11) + noteCount + '</span>' : '';
+    var branchBtn = n.closed
+      ? '<button type="button" class="rw-icon-btn" data-act="open-node" data-node="' + n.id + '" aria-label="Mostrar ramas hijas" title="Ramas hijas cerradas · mostrar">↺</button>'
+      : '<button type="button" class="rw-icon-btn" data-act="close-node" data-node="' + n.id + '" aria-label="Cerrar ramas hijas" title="Cerrar ramas hijas">×</button>';
+    var actions = '<div class="rw-head-actions">' + noteBadge +
       '<button type="button" class="rw-icon-btn" data-act="toggle-collapse" data-node="' + n.id + '" aria-label="' + (collapsed ? 'Expandir nodo a información completa' : 'Colapsar nodo a información básica') + '" title="' + (collapsed ? 'Mostrar información completa' : 'Colapsar a información básica') + '">' + (collapsed ? '+' : '−') + '</button>' +
-      '<button type="button" class="rw-icon-btn" data-act="close-node" data-node="' + n.id + '" aria-label="Cerrar nodo y sus ramas hijas" title="Cerrar nodo y sus ramas hijas">×</button>' +
+      branchBtn +
     '</div>';
     return '<header class="rw-head"><span class="rw-ic">' + icon(ic, 16) + '</span><div class="rw-head-copy"><span class="rw-kicker">' + kicker + '</span><h3>' + esc(title) + '</h3>' + (sub ? '<span class="rw-sub">' + esc(sub) + '</span>' : '') + '</div>' + actions + '</header>';
   }
@@ -376,17 +425,6 @@
     if (n.type === 'nextq') return n.text;
     return 'Nodo';
   }
-  function closedHTML(n) {
-    var ic = n.type === 'root' ? 'cap' : n.type === 'explore' ? 'layers' : n.type === 'paper' ? 'file' : n.type === 'criteria' ? 'checkCircle' : n.type === 'compare' ? 'columns' : 'help';
-    var hidden = descendantCount(n.id);
-    var kicker = n.type === 'root' ? 'Pregunta cerrada' : n.type === 'nextq' ? 'Siguiente pregunta cerrada' : 'Rama cerrada';
-    return '<article class="node node-rw node-closed" data-node="' + n.id + '">' +
-      '<div class="closed-inner"><span class="rw-ic">' + icon(ic, 16) + '</span>' +
-      '<div class="closed-copy"><span class="closed-kicker">' + kicker + '</span><h3>' + esc(nodeTitle(n)) + '</h3>' +
-      '<small>' + (hidden ? hidden + (hidden === 1 ? ' nodo hijo oculto' : ' nodos hijos ocultos') : 'Sin ramas hijas') + ' · conservado</small></div>' +
-      '<button type="button" class="rw-btn" data-act="open-node" data-node="' + n.id + '">Abrir</button></div></article>';
-  }
-
   function rootHTML(n) {
     var seed = n.seedId ? paper(n.seedId) : null;
     var terms = queryTerms(n.question).slice(0, 4);
@@ -396,32 +434,34 @@
         '<div class="rw-block"><h4>Esto entendí de tu solicitud</h4><p>Quieres explorar <b>' + esc(n.question) + '</b>' + (seed ? ' a partir de <b>' + esc(seed.short) + '</b>.' : '.') + ' Me enfocaré en estos conceptos:</p>' +
         '<div class="kw-list" style="margin-top:6px">' + (terms.length ? terms.map(function (t) { return '<span class="kw">' + esc(t) + '</span>'; }).join('') : '<span class="kw">tema general</span>') + '</div></div>' +
         '<form class="rw-prompt" data-form="root-prompt" data-act="root-prompt" data-node="' + n.id + '"><input type="text" placeholder="Ajusta tu pregunta o enfoque…" aria-label="Ajustar pregunta"><button type="submit" data-act="root-prompt">Ajustar</button></form>' +
-        '<p class="rw-hint">La exploración recomendada ya aparece a la derecha. Puedes ajustar tu pregunta antes de elegir papers.</p>' +
-      '</div></article>';
+      '</div>' + endZone(n) + '</article>';
   }
   function exploreHTML(n) {
-    var items = n.items || [], shown = n.showAll ? items : items.slice(0, 6);
+    var items = (n.items || []).slice(0, 4);
     var seed = n.seedId ? paper(n.seedId) : null;
-    var cands = shown.map(function (it, i) {
+    var prios = [
+      { label: 'Mayor prioridad', cls: 'p1' },
+      { label: 'Prioridad alta', cls: 'p2' },
+      { label: 'Prioridad media', cls: 'p3' },
+      { label: 'Complementario', cls: 'p4' }
+    ];
+    var cands = items.map(function (it, i) {
       var p = paper(it.paperId); if (!p) return '';
       var picked = state.nodes.some(function (x) { return x.type === 'paper' && x.paperId === p.id; });
-      return '<div class="cand' + (picked ? ' picked' : '') + '">' +
-        '<div class="cand-top"><span class="cand-rank">' + (i + 1) + '</span><div class="cand-copy"><p class="cand-title">' + esc(p.title) + '</p>' +
+      var pr = prios[Math.min(i, prios.length - 1)];
+      return '<div class="cand ' + pr.cls + (picked ? ' picked' : '') + '">' +
+        '<div class="cand-top"><div class="cand-copy"><span class="cand-prio">' + pr.label + '</span><p class="cand-title">' + esc(p.title) + '</p>' +
         '<span class="cand-meta">' + esc(p.etal + ' · ' + p.year + ' · ' + (p.attrs.diseno || '') + ' · ' + (p.attrs.poblacion || '')) + '</span></div></div>' +
         '<p class="cand-why"><b>Por qué:</b> ' + esc(it.reason) + '</p>' +
         '<div class="cand-actions"><button type="button" class="rw-btn' + (picked ? ' on' : '') + '" data-act="include-paper" data-node="' + n.id + '" data-paper="' + p.id + '">' + (picked ? 'En el análisis ✓' : 'Incluir en análisis') + '</button></div></div>';
     }).join('');
-    var hintKinds = seed ? 'más como este · que lo contradiga · otro método' : 'más papers · que lo contradiga · método · población';
     return '<article class="' + nodeClass(n, 'node-explore') + '" data-node="' + n.id + '">' +
-      headerHTML(n, 'layers', 'IT-2 · Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', 'Ordenados de mayor a menor importancia; cada uno explica por qué está ahí.') +
+      headerHTML(n, 'layers', 'IT-2 · Exploración recomendada', seed ? 'Relacionados con ' + seed.short : 'Recomendados para tu pregunta', 'Cada paper indica su prioridad y por qué se relaciona contigo.') +
       '<div class="rw-body">' +
         '<div class="cand-list">' + cands + '</div>' +
-        (items.length > 6 && !n.showAll ? '<div class="rw-actions"><button type="button" class="rw-btn ghost" data-act="explore-more" data-node="' + n.id + '">Ver todos los recomendados (' + items.length + ')</button></div>' : '') +
         (n.status ? '<p class="rw-status">' + esc(n.status) + '</p>' : '') +
-        renderQa(n) +
-        '<form class="rw-prompt" data-form="explore-prompt" data-act="explore-prompt" data-node="' + n.id + '"><input type="text" placeholder="Pide: más como este, que lo contradiga, otro método…" aria-label="Pedir más papers"><button type="submit" data-act="explore-ask">Pedir</button></form>' +
-        '<p class="rw-hint">Palabras clave: ' + hintKinds + '. Toleran errores leves de escritura.</p>' +
-      '</div></article>';
+        '<form class="rw-prompt" data-form="explore-prompt" data-act="explore-prompt" data-node="' + n.id + '"><input type="text" placeholder="Pide: más como este, que lo contradiga u otro método…" aria-label="Pedir nuevos papers"><button type="submit" data-act="explore-ask">Pedir</button></form>' +
+      '</div>' + endZone(n) + '</article>';
   }
   function paperSections(p) {
     var met = [p.attrs.diseno, p.attrs.poblacion, p.n ? 'n = ' + p.n : '', p.attrs.herramienta, p.instrument, p.analysis].filter(Boolean).join(' · ');
@@ -449,9 +489,8 @@
         '</div>' +
         secHTML +
         renderQa(n) +
-        '<form class="rw-prompt" data-form="paper-prompt" data-act="paper-prompt" data-node="' + n.id + '"><input type="text" placeholder="Pregunta: método, limitaciones, evidencia, me sirve…" aria-label="Preguntar sobre este paper"><button type="submit" data-act="paper-ask">Preguntar</button></form>' +
-        '<p class="rw-hint">Palabras clave: resumen, método, resultados, limitaciones, evidencia, citar, me sirve, qué falta.</p>' +
-      '</div>' + noteZone(n) + '</article>';
+        '<form class="rw-prompt" data-form="paper-prompt" data-act="paper-prompt" data-node="' + n.id + '"><input type="text" placeholder="Pregunta o pide: resumen, método, limitaciones, evidencia…" aria-label="Preguntar sobre este paper"><button type="submit" data-act="paper-ask">Preguntar</button></form>' +
+      '</div>' + endZone(n) + '</article>';
   }
   function criteriaHTML(n) {
     var rows = (n.criteria || []).map(function (c) {
@@ -464,7 +503,7 @@
         '<div class="crit-list">' + rows + '</div>' +
         '<form class="rw-prompt" data-form="criteria-add" data-act="criteria-add" data-node="' + n.id + '"><input type="text" placeholder="Agregar criterio propio…" aria-label="Agregar criterio"><button type="submit" data-act="criteria-add">Agregar</button></form>' +
         '<div class="rw-actions"><button type="button" class="btn-primary sm" data-act="run-compare" data-node="' + n.id + '">Generar comparación</button></div>' +
-      '</div></article>';
+      '</div>' + endZone(n) + '</article>';
   }
   function compareCell(p, key) {
     if (key.indexOf('custom:') === 0) return 'Por revisar';
@@ -490,10 +529,9 @@
         '<details class="cmp-sec" open><summary>Hallazgos, síntesis y fuentes</summary><div class="rich">' + TI.renderBlocks(rest) + '</div></details>' +
         renderQa(n) +
         '<form class="rw-prompt" data-form="compare-prompt" data-act="compare-prompt" data-node="' + n.id + '"><input type="text" placeholder="Pregunta: diferencias, coincidencias, vacíos, verificar…" aria-label="Preguntar sobre la comparación"><button type="submit" data-act="compare-ask">Preguntar</button></form>' +
-        '<p class="rw-hint">Palabras clave: diferencias, coincidencias, vacíos, qué mide, fuentes, verificar.</p>' +
         '<div class="rw-actions"><button type="button" class="rw-btn" data-act="next-question" data-node="' + n.id + '">Crear siguiente pregunta</button>' +
         '<button type="button" class="rw-btn' + (n.saved ? ' on' : '') + '" data-act="save-node" data-node="' + n.id + '">' + (n.saved ? 'Guardado ★' : 'Guardar síntesis') + '</button></div>' +
-      '</div>' + noteZone(n) + '</article>';
+      '</div>' + endZone(n) + '</article>';
   }
   function nextqHTML(n) {
     var p = n.sourcePaperId ? paper(n.sourcePaperId) : null;
@@ -503,10 +541,9 @@
         '<div class="nextq-text">' + esc(n.text) + '</div>' +
         '<div class="rw-actions"><button type="button" class="rw-btn" data-act="explore-question" data-node="' + n.id + '">Explorar desde esta pregunta</button></div>' +
         '<p class="rw-hint">' + (p ? 'Se explorarán papers relacionados con ' + esc(p.short) + ' y con esta nueva pregunta.' : 'Inicia otra ronda de exploración.') + '</p>' +
-      '</div></article>';
+      '</div>' + endZone(n) + '</article>';
   }
   function nodeHTML(n) {
-    if (n.closed) return closedHTML(n);
     if (n.type === 'root') return rootHTML(n);
     if (n.type === 'explore') return exploreHTML(n);
     if (n.type === 'paper') return paperHTML(n);
@@ -517,7 +554,15 @@
   }
 
   /* ---------- Render y layout automático ---------- */
+  function updateUndoFab() {
+    if (!el.undoFab) return;
+    var canUndo = history.length > 0;
+    el.undoFab.disabled = !canUndo;
+    el.undoFab.title = canUndo ? 'Deshacer última acción' : 'Nada que deshacer todavía';
+    el.undoFab.setAttribute('aria-disabled', String(!canUndo));
+  }
   function renderAll() {
+    updateUndoFab();
     if (el.headerQ) {
       el.headerQ.textContent = state.started ? state.question : 'Espacio de investigación';
       el.headerQ.title = state.started ? state.question : '';
@@ -612,7 +657,8 @@
       var a = pos[n.parentId], b = pos[n.id];
       if (!a || !b) return;
       var sa = ui.nodeSizes[n.parentId] || { w: 300, h: 100 }, sb = ui.nodeSizes[n.id] || { w: 300, h: 100 };
-      var x1 = a.x + sa.w, y1 = a.y + sa.h / 2, x2 = b.x, y2 = b.y + sb.h / 2;
+      var x1 = a.x + sa.w, x2 = b.x, y2 = b.y + sb.h / 2;
+      var y1 = Math.max(a.y + 18, Math.min(a.y + sa.h - 18, y2));
       var dx = Math.max(34, (x2 - x1) * 0.45);
       paths += '<path class="edge" d="M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ',' + (x2 - dx) + ' ' + y2 + ',' + x2 + ' ' + y2 + '"/>';
       var label = n.type === 'paper' ? 'incluye' : n.type === 'explore' ? 'exploración' : n.type === 'criteria' ? 'criterios' : n.type === 'compare' ? 'compara' : n.type === 'nextq' ? 'continúa' : '';
@@ -784,8 +830,11 @@
     if (!btn) return;
     var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-node'), n = id ? node(id) : null;
     if (act === 'toggle-collapse' && n) { pushHistory(); n.collapsed = !n.collapsed; save(); renderAll(); return; }
-    if (act === 'close-node' && n) { pushHistory(); n.closed = true; save(); renderAll(); return; }
-    if (act === 'open-node' && n) { pushHistory(); n.closed = false; save(); renderAll(); centerOn(n.id); return; }
+    if (act === 'close-node' && n) {
+      if (!descendantCount(n.id)) { toast('Este nodo no tiene ramas hijas.'); return; }
+      pushHistory(); n.closed = true; save(); renderAll(); toast('Ramas hijas cerradas. Puedes deshacer o volver a mostrarlas.'); return;
+    }
+    if (act === 'open-node' && n) { pushHistory(); n.closed = false; save(); renderAll(); return; }
     if (act === 'help') { openDialog(helpHTML()); return; }
     if (act === 'reset') { openDialog(resetDialogHTML()); return; }
     if (act === 'dialog-close') { closeDialog(); return; }
