@@ -95,6 +95,7 @@
           <span><i class="gaze-legend-dot"></i> Mirada en el instante</span>
           <span><i class="heat-legend-dot"></i> Calor del intervalo seleccionado</span>
           <span><i class="state-legend-dot"></i> Estado de página</span>
+          <span><i class="path-legend-dot"></i> Trayectoria temporal · ventanas de 1 s</span>
         </div>
       </section>
 
@@ -264,11 +265,23 @@
       <section class="card path-card" aria-labelledby="path-title">
         <div class="card-head">
           <div>
-            <h3 id="path-title">Recorrido de mirada del intervalo</h3>
-            <p>Cada punto es una muestra; la línea sugiere el orden temporal.</p>
+            <h3 id="path-title">Paso temporal del intervalo</h3>
+            <p id="temporal-copy">Trayectoria de la mirada en ventanas de 1 s; mismo intervalo y filtro que el heatmap del intervalo.</p>
           </div>
+          <span class="pill" id="temporal-duration">—</span>
         </div>
-        <div class="path-frame"><canvas id="path-canvas" aria-label="Recorrido de los puntos de mirada"></canvas></div>
+        <div class="heat-stats" id="temporal-meta">—</div>
+        <div class="temporal-summary" id="temporal-summary"></div>
+        <div class="path-frame"><canvas id="path-canvas" aria-label="Trayectoria temporal de la mirada en ventanas de 1 segundo"></canvas></div>
+        <div class="temporal-table-wrap">
+          <table class="task-table temporal-table">
+            <thead>
+              <tr><th>Ventana (1 s)</th><th>Puntos</th><th>Zona</th><th>Elemento / nodo</th><th>Centro (x, y)</th><th>Desplazamiento</th></tr>
+            </thead>
+            <tbody id="temporal-body"></tbody>
+          </table>
+        </div>
+        <p class="hint">La trayectoria une el centro de mirada de cada ventana de 1 s. El desplazamiento se mide en píxeles de la pantalla capturada y usa el mismo intervalo y filtro que el heatmap del intervalo.</p>
       </section>
 
       <section class="card samples-card" aria-labelledby="samples-title">

@@ -548,3 +548,21 @@ a { color: inherit; }
 .stage-pool { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
 .stage-pool .snapshot-dom { position: absolute; top: 0; left: 0; }
 .stage-pool .snapshot-dom.is-pool-hidden { visibility: hidden; opacity: 0; }
+
+.path-legend-dot {
+  width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+  background: linear-gradient(135deg, #0B5D54, #4A30BD);
+}
+.temporal-summary {
+  display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0 10px;
+}
+.temporal-chip {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 8px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--soft);
+  font-size: 10.2px; color: var(--muted);
+}
+.temporal-chip strong { color: var(--ink2); font-size: 11px; }
+.temporal-table-wrap { margin-top: 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.temporal-table { margin: 0; min-width: 680px; }
+.temporal-table td, .temporal-table th { font-size: 10px; }
+.temporal-table td:nth-child(1), .temporal-table td:nth-child(2), .temporal-table td:nth-child(5), .temporal-table td:nth-child(6) { white-space: nowrap; font-variant-numeric: tabular-nums; }

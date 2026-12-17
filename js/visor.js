@@ -180,6 +180,11 @@
     elementList: document.getElementById('element-list'),
     pathCanvas: document.getElementById('path-canvas'),
     pathFrame: document.querySelector('.path-frame'),
+    temporalBody: document.getElementById('temporal-body'),
+    temporalMeta: document.getElementById('temporal-meta'),
+    temporalSummary: document.getElementById('temporal-summary'),
+    temporalCopy: document.getElementById('temporal-copy'),
+    temporalDuration: document.getElementById('temporal-duration'),
     samplesBody: document.getElementById('samples-body'),
     samplesCount: document.getElementById('samples-count'),
     samplesMore: document.getElementById('samples-more'),
@@ -1533,6 +1538,7 @@
     var points = intervalPoints(stateOnly);
     var key = 'iv|' + state.interval.start + '|' + state.interval.end + '|' + (stateOnly ? state.baseIndex : 'all');
     paintOverlay(el.stageHeat, points, key);
+    drawTemporalOverlay(el.stageHeat, points);
   }
 
   function drawHeatCards() {
@@ -1729,9 +1735,209 @@
     }
   }
 
+  function temporalColor(ratio) {
+    var t = clamp(ratio, 0, 1);
+    var a = [11, 93, 84], b = [74, 48, 189];
+    return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')';
+  }
+
+  function temporalAnalysis(points) {
+    var binMs = 1000;
+    var start = state.interval.start || 0;
+    var end = state.interval.end || (state.session ? state.session.duration : start + binMs);
+    var W = Math.max(1, state.session.width || 1440);
+    var H = Math.max(1, state.session.height || 800);
+    var snap = currentSnapshot();
+    var buckets = {};
+    points.forEach(function (p) {
+      var idx = Math.floor(Math.max(0, (p.t || 0) - start) / binMs);
+      if (!buckets[idx]) buckets[idx] = [];
+      buckets[idx].push(p);
+    });
+    var keys = Object.keys(buckets).map(Number).sort(function (a, b) { return a - b; });
+    function topKey(obj) {
+      var best = null;
+      Object.keys(obj).forEach(function (k) { if (!best || obj[k] > best.v) best = { k: k, v: obj[k] }; });
+      return best ? best.k : '—';
+    }
+    var bins = keys.map(function (idx) {
+      var pts = buckets[idx];
+      var dts = pointDurations(pts, state.session.duration || 0);
+      var sx = 0, sy = 0, regionMs = {}, elementMs = {};
+      pts.forEach(function (p, i) {
+        var n = pointNorm(p, state.session);
+        sx += n.x; sy += n.y;
+        var reg = regionForPoint(p, state.session, snap);
+        regionMs[reg] = (regionMs[reg] || 0) + dts[i];
+        var ekey = p.nodeTitle || p.element || '—';
+        elementMs[ekey] = (elementMs[ekey] || 0) + dts[i];
+      });
+      var cx = sx / pts.length, cy = sy / pts.length;
+      return {
+        idx: idx,
+        t0: start + idx * binMs,
+        t1: Math.min(end, start + (idx + 1) * binMs),
+        count: pts.length,
+        cx: cx, cy: cy,
+        px: Math.round(cx * W), py: Math.round(cy * H),
+        region: topKey(regionMs),
+        element: topKey(elementMs),
+        step: 0
+      };
+    });
+    var totalPath = 0;
+    bins.forEach(function (b, i) {
+      if (!i) return;
+      var prev = bins[i - 1];
+      var dx = (b.cx - prev.cx) * W, dy = (b.cy - prev.cy) * H;
+      b.step = Math.sqrt(dx * dx + dy * dy);
+      totalPath += b.step;
+    });
+    var first = bins[0], last = bins[bins.length - 1];
+    var net = first && last ? Math.sqrt(Math.pow((last.cx - first.cx) * W, 2) + Math.pow((last.cy - first.cy) * H, 2)) : 0;
+    return {
+      bins: bins, binMs: binMs, start: start, end: end,
+      points: points.length, totalPath: totalPath,
+      avgStep: bins.length > 1 ? totalPath / (bins.length - 1) : 0, net: net
+    };
+  }
+
+  function drawTemporalOverlay(canvas, input) {
+    if (!canvas || !state.session) return;
+    var analysis = input && input.bins ? input : temporalAnalysis(input || []);
+    var bins = analysis.bins;
+    if (!bins.length) return;
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var pts = bins.map(function (b) { return { x: b.cx * W, y: b.cy * H, b: b, i: bins.indexOf(b) }; });
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // halo
+    ctx.beginPath();
+    pts.forEach(function (q, i) { if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); });
+    ctx.strokeStyle = 'rgba(255,255,255,.86)';
+    ctx.lineWidth = bins.length > 1 ? 8 : 0;
+    if (bins.length > 1) ctx.stroke();
+    // colored segments
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i];
+      var color = temporalColor(i / Math.max(1, bins.length - 1));
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.6;
+      ctx.stroke();
+      var ang = Math.atan2(b.y - a.y, b.x - a.x);
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(7, 0); ctx.lineTo(-4, -4); ctx.lineTo(-4, 4);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+    // nodes + time labels
+    var labelEvery = Math.max(1, Math.ceil(pts.length / 16));
+    pts.forEach(function (q, idx) {
+      var color = temporalColor(idx / Math.max(1, pts.length - 1));
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, idx === 0 || idx === pts.length - 1 ? 7 : 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      if (idx === 0 || idx === pts.length - 1 || idx % labelEvery === 0) {
+        var label = formatTime(q.b.t0);
+        ctx.font = '700 11px Inter, system-ui, sans-serif';
+        var tw = ctx.measureText(label).width + 10;
+        var lx = Math.min(W - tw - 4, Math.max(4, q.x + 9));
+        var ly = Math.min(H - 18, Math.max(4, q.y - 22));
+        ctx.fillStyle = 'rgba(23,22,31,.78)';
+        ctx.fillRect(lx, ly, tw, 17);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, lx + 5, ly + 9);
+      }
+    });
+    ctx.restore();
+  }
+
   function drawPath() {
     var canvas = el.pathCanvas;
     if (!canvas || !state.session) return;
+    var stateOnly = el.intervalStateOnly ? el.intervalStateOnly.checked : true;
+    var points = intervalPoints(stateOnly);
+    var analysis = temporalAnalysis(points);
+    var span = Math.max(0, state.interval.end - state.interval.start);
+    if (el.temporalDuration) el.temporalDuration.textContent = formatDuration(span) + ' · ' + analysis.bins.length + (analysis.bins.length === 1 ? ' ventana' : ' ventanas');
+    if (el.temporalCopy) {
+      el.temporalCopy.textContent = 'Mismo intervalo y filtro que el heatmap del intervalo · ' +
+        (stateOnly ? 'Solo estado ' + (state.baseIndex + 1) : 'Todos los estados') + ' · ' +
+        formatTime(state.interval.start) + ' → ' + formatTime(state.interval.end) + ' · ventanas de 1 s.';
+    }
+    if (el.temporalMeta) {
+      el.temporalMeta.textContent = points.length
+        ? formatNumber(points.length) + ' puntos · ' + analysis.bins.length + ' ventanas de 1 s con datos · recorrido ' +
+          Math.round(analysis.totalPath) + ' px · desplazamiento medio ' + Math.round(analysis.avgStep) +
+          ' px/ventana · desplazamiento neto ' + Math.round(analysis.net) + ' px'
+        : '0 puntos en el intervalo y filtro seleccionados.';
+    }
+    if (el.temporalSummary) {
+      el.temporalSummary.innerHTML = '';
+      var chips = [
+        ['Intervalo', formatTime(state.interval.start) + ' → ' + formatTime(state.interval.end)],
+        ['Filtro', stateOnly ? 'Estado ' + (state.baseIndex + 1) : 'Todos los estados'],
+        ['Puntos', formatNumber(points.length)],
+        ['Ventanas 1 s', String(analysis.bins.length)],
+        ['Recorrido', Math.round(analysis.totalPath) + ' px'],
+        ['Paso medio', Math.round(analysis.avgStep) + ' px'],
+        ['Zona dominante', topZoneFor(points)]
+      ];
+      chips.forEach(function (c) {
+        var spanEl = document.createElement('span');
+        spanEl.className = 'temporal-chip';
+        var label = document.createElement('span'); label.textContent = c[0];
+        var val = document.createElement('strong'); val.textContent = c[1];
+        spanEl.appendChild(label); spanEl.appendChild(val);
+        el.temporalSummary.appendChild(spanEl);
+      });
+    }
+    if (el.temporalBody) {
+      el.temporalBody.innerHTML = '';
+      if (!analysis.bins.length) {
+        var empty = document.createElement('tr');
+        var td = document.createElement('td'); td.colSpan = 6;
+        td.textContent = 'Sin ventanas con puntos en este intervalo y filtro.';
+        empty.appendChild(td);
+        el.temporalBody.appendChild(empty);
+      } else {
+        analysis.bins.forEach(function (b) {
+          var tr = document.createElement('tr');
+          var cells = [
+            formatTime(b.t0) + ' – ' + formatTime(b.t1),
+            String(b.count),
+            b.region,
+            b.element,
+            b.px + ', ' + b.py,
+            b.step ? Math.round(b.step) + ' px' : '—'
+          ];
+          cells.forEach(function (text, idx) {
+            var td = document.createElement('td');
+            td.textContent = text;
+            if (idx === 3) td.title = text;
+            tr.appendChild(td);
+          });
+          el.temporalBody.appendChild(tr);
+        });
+      }
+    }
     var W = Math.max(1, state.session.width || 1440);
     var H = Math.max(1, state.session.height || 800);
     var outW = 1200;
@@ -1742,47 +1948,14 @@
     var ctx = canvas.getContext('2d');
     ctx.fillStyle = '#FCFBFF';
     ctx.fillRect(0, 0, outW, outH);
-
-    var stateOnly = el.intervalStateOnly ? el.intervalStateOnly.checked : true;
-    var points = intervalPoints(stateOnly);
-    if (points.length < 2) {
+    if (!analysis.bins.length) {
       ctx.fillStyle = '#777287';
       ctx.font = '15px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Sin puntos suficientes en este estado', outW / 2, outH / 2);
+      ctx.fillText('Sin puntos suficientes en este intervalo y filtro', outW / 2, outH / 2);
       return;
     }
-
-    var pad = 24;
-    function map(p) {
-      var n = pointNorm(p, state.session);
-      return {
-        x: pad + clamp(n.x, 0, 1) * (outW - pad * 2),
-        y: pad + clamp(n.y, 0, 1) * (outH - pad * 2)
-      };
-    }
-    ctx.beginPath();
-    points.forEach(function (p, i) {
-      var q = map(p);
-      if (i === 0) ctx.moveTo(q.x, q.y);
-      else ctx.lineTo(q.x, q.y);
-    });
-    ctx.strokeStyle = 'rgba(74, 48, 189, .2)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    points.forEach(function (p) {
-      var q = map(p);
-      ctx.beginPath();
-      ctx.arc(q.x, q.y, 1.7, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(74, 48, 189, .42)';
-      ctx.fill();
-    });
-    var first = map(points[0]);
-    var last = map(points[points.length - 1]);
-    ctx.beginPath(); ctx.arc(first.x, first.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#0B5D54'; ctx.fill();
-    ctx.beginPath(); ctx.arc(last.x, last.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#A8221A'; ctx.fill();
+    drawTemporalOverlay(canvas, analysis);
   }
 
   function renderSamples() {

@@ -41,6 +41,8 @@ No hay llamadas reales a una IA.
 - `docs/BITACORA-INTERFAZ.pdf` · versión Typst con la tabla de evidencias y capturas.
 - `docs/bitacora/` · capturas usadas como evidencia.
 
+- `docs/EVALUACION-HEATMAPS.md` · guía de evaluación cualitativa con heatmaps y paso temporal.
+
 ## Estructura
 
 - `index.html` · `css/styles.css`
