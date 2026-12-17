@@ -349,13 +349,12 @@
 #pagebreak()
 
 // 15 · Evidencia visual 2
-#slide-title("Evaluación con eye tracking", "Evidencia visual 2")
+#slide-title("Evaluación con eye tracking", "Comparación: recorte y atención en la barra")
 #v(6pt)
-#align(center)[
-  #block(width: 70%)[
-    #shot("presentacion/visor-02.png", "Captura del visor 2: mapa de calor y tarea observada del usuario.")
-  ]
-]
+#grid(columns: (1.04fr, 0.96fr), gutter: 14pt,
+  shot("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: la tabla comparativa quedaba recortada con barras internas."),
+  shot("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap: la mirada se concentra en la barra de desplazamiento y no en el contenido.")
+)
 
 #pagebreak()
 
