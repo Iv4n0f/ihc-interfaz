@@ -330,7 +330,7 @@
 #v(10pt)
 #block(fill: luma(246), stroke: 0.6pt + linec, radius: 7pt, inset: 10pt)[
   #text(size: 13.5pt, fill: muted)[
-    *Resultados pendientes:* las diapositivas siguientes muestran 3 capturas del visor como evidencia cualitativa.
+    *Resultados pendientes:* las diapositivas siguientes muestran 4 capturas del visor como evidencia cualitativa.
   ]
 ]
 
@@ -364,6 +364,17 @@
 #align(center)[
   #block(width: 70%)[
     #shot("presentacion/visor-03.png", "Captura del visor 3: mapa de calor o recorrido de tareas del usuario.")
+  ]
+]
+
+#pagebreak()
+
+// 17 · Evidencia visual 4
+#slide-title("Evaluación con eye tracking", "Evidencia visual 4")
+#v(6pt)
+#align(center)[
+  #block(width: 70%)[
+    #shot("presentacion/visor-04.png", "Captura del visor 4: mapa de calor o recorrido de tareas del usuario.")
   ]
 ]
 
