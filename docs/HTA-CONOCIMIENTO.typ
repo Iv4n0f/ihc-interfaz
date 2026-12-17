@@ -27,32 +27,12 @@
   v(0.15em, weak: true)
 }
 #show strong: set text(fill: rgb("#2F1B7A"))
-#set table(inset: 4.5pt, stroke: 0.45pt + luma(185), fill: (_, y) => if y == 0 { luma(232) })
-#let horizontalrule = line(start: (0%, 0%), end: (100%, 0%), stroke: 0.4pt + luma(190))
 
 = HTA de usuario y de interfaz · Construcción del conocimiento
-
-#text(size: 11pt, fill: luma(90))[
-  Propuesta alineada al feedback: la interfaz acompaña el proceso de conocimiento del usuario con IA generativa, sin resolver la tarea por él.
-]
-
-#v(0.3em)
-#block(fill: luma(246), stroke: 0.4pt + luma(205), inset: 9pt, radius: 4pt)[
-  *Idea central.* Paper base + pregunta en lenguaje natural → la IA interpreta → exploración guiada → lectura y contraste → síntesis → nuevas preguntas.
-]
-
-#v(0.3em)
-*Diferencia entre ambos HTA.* Las *tareas de usuario (UT)* expresan los objetivos de conocimiento de la persona. Las *tareas de interfaz (IT)* expresan las acciones observables que realiza en el prototipo para alcanzar esos objetivos. La búsqueda y exploración de papers se incorpora en ambos niveles.
-
-#horizontalrule
 
 == 1. HTA de usuario
 
 === 1. Buscar papers (UT-1)
-
-*Objetivo:* encontrar y explorar papers relacionados con el paper base para ampliar el panorama de la investigación.
-
-*Punto de partida:* el usuario tiene un paper que le interesa y quiere investigar a partir de él. No se asume que ya conozca los papers relacionados ni los criterios de comparación.
 
 ==== 1.1 Delimitar la búsqueda a partir del paper base
 
@@ -79,10 +59,6 @@
 - 1.4.2 Justificar la inclusión o exclusión según lo aprendido.
 - 1.4.3 Registrar las decisiones y los criterios de búsqueda.
 
-*Resultado observable:* un conjunto organizado de papers relacionados, con una razón visible para cada inclusión y una búsqueda refinada.
-
-*Fin de la tarea:* el usuario tiene papers suficientes y relevantes para evaluar y sintetizar.
-
 ==== Plan 1 · Buscar papers
 
 - *Plan base:* hacer 1.1 y 1.2; repetir 1.2 y 1.3 según los resultados; cerrar con 1.4.
@@ -94,8 +70,6 @@
 #pagebreak()
 
 === 2. Evaluar papers (UT-2)
-
-*Objetivo:* establecer criterios de inclusión y exclusión, revisar la información inicial de los artículos candidatos y examinar su contenido y calidad metodológica para determinar cuáles son relevantes y adecuados para la investigación. Justificar las decisiones de inclusión, exclusión o revisión pendiente.
 
 ==== 2.1 Establecer los criterios de selección
 
@@ -129,10 +103,6 @@
 - 2.5.3 Resolver los casos dudosos.
 - 2.5.4 Contabilizar los registros de cada etapa.
 
-*Resultado observable:* papers clasificados y justificados según los criterios de inclusión y exclusión.
-
-*Fin de la tarea:* el usuario tiene una selección final justificada de papers para sintetizar.
-
 ==== Plan 2 · Evaluar papers
 
 - *Plan 0:* hacer 2.1 al inicio. Aplicar 2.2 a cada registro; continuar con 2.3 y 2.4 para los papers pertinentes o dudosos. Registrar el resultado en 2.5.
@@ -145,8 +115,6 @@
 #pagebreak()
 
 === 3. Sintetizar papers (UT-3)
-
-*Objetivo:* comprender los estudios seleccionados, identificar sus problemas, objetivos, métodos y resultados, y extraer información relevante para contrastarlos. Reconocer coincidencias, diferencias, contradicciones y aspectos poco abordados, con el propósito de construir una síntesis que sustente el estado del arte.
 
 ==== 3.1 Orientar la lectura
 
@@ -198,10 +166,6 @@
 - 3.7.2 Comprobar la correspondencia entre las citas y los hallazgos.
 - 3.7.3 Corregir interpretaciones sin respaldo suficiente.
 
-*Resultado observable:* una síntesis comprensible, con criterios visibles y fuentes verificables.
-
-*Fin de la tarea:* el usuario entiende en qué coinciden y difieren los papers y qué puede concluir con cautela.
-
 ==== Plan 3 · Sintetizar papers
 
 - *Plan 0:* hacer 3.1; repetir 3.2 y 3.3 para cada paper. Después realizar 3.4, 3.5 y 3.6.
@@ -215,8 +179,6 @@
 #pagebreak()
 
 === 4. Organizar la información (UT-4)
-
-*Objetivo:* mantener ordenados los documentos, referencias bibliográficas y notas de investigación. Registrar los datos de cada publicación, vincular las anotaciones con sus fuentes, documentar las estrategias de búsqueda y las decisiones de selección, y conservar la información necesaria para retomar y verificar el análisis.
 
 ==== 4.1 Preparar el sistema de organización
 
@@ -252,10 +214,6 @@
 - 4.5.3 Revisar los archivos y las referencias incompletas.
 - 4.5.4 Respaldar los documentos, las notas y los registros.
 
-*Resultado observable:* una colección ordenada de papers, referencias, notas y decisiones de investigación.
-
-*Fin de la tarea:* el usuario puede retomar, verificar y continuar su investigación.
-
 ==== Plan 4 · Organizar la información
 
 - *Plan 0:* hacer 4.1 al inicio. Aplicar 4.2 con cada incorporación y 4.3 durante la lectura. Actualizar 4.4 durante la búsqueda y selección; realizar 4.5 periódicamente.
@@ -269,17 +227,7 @@
 
 == 2. HTA de interfaz
 
-=== 0. Operar la interfaz (IT-0)
-
-*Objetivo:* acompañar al usuario en la construcción de conocimiento mediante el lenguaje natural, la evidencia y un proceso visible.
-
-*Tareas evaluables:* IT-1 a IT-4. Cada tarea tiene un plan debajo y un resultado observable.
-
-#pagebreak()
-
 === 1. Encuadrar la investigación (IT-1)
-
-*Objetivo:* iniciar la investigación a partir de un paper base y una intención escrita en lenguaje natural.
 
 ==== 1.1 Seleccionar el paper base
 
@@ -296,12 +244,6 @@
 - 1.3.1 Leer «Qué entendí» y los criterios sugeridos.
 - 1.3.2 Editar el prompt o aceptar el enfoque.
 
-*Resultado observable:* tarjeta de intención de investigación con paper base, prompt, interpretación de la IA y criterios iniciales.
-
-*Fin de la tarea:* el usuario confirma la intención y puede continuar a la exploración.
-
-*No incluye:* búsqueda de papers ni comparación; se realiza en IT-2 e IT-3.
-
 ==== Plan 1 · Encuadrar la investigación
 
 - *Plan base:* hacer 1.1; después 1.2 y 1.3.
@@ -312,8 +254,6 @@
 #pagebreak()
 
 === 2. Explorar papers relacionados (IT-2)
-
-*Objetivo:* descubrir papers relacionados con el paper base y elegir cuáles incorporar.
 
 ==== 2.1 Solicitar papers relacionados
 
@@ -330,12 +270,6 @@
 - 2.3.1 Marcar o guardar un paper candidato.
 - 2.3.2 Descartar un paper candidato.
 
-*Resultado observable:* lista de papers candidatos con razón de relación y papers seleccionados visibles.
-
-*Fin de la tarea:* el usuario tiene un conjunto de papers para analizar.
-
-*No incluye:* síntesis ni comparación final; se realizan en IT-3.
-
 ==== Plan 2 · Explorar papers relacionados
 
 - *Plan base:* hacer 2.1; después 2.2 y 2.3.
@@ -346,8 +280,6 @@
 #pagebreak()
 
 === 3. Contrastar y sintetizar papers (IT-3)
-
-*Objetivo:* comprender los papers seleccionados, construir criterios y obtener una síntesis verificable.
 
 ==== 3.1 Comprender un paper
 
@@ -364,12 +296,6 @@
 - 3.3.1 Revisar tabla, coincidencias, diferencias, contradicciones y vacíos.
 - 3.3.2 Verificar las citas y afirmaciones.
 
-*Resultado observable:* comparación y síntesis con criterios visibles, citas y advertencias de incertidumbre.
-
-*Fin de la tarea:* el usuario entiende la comparación y puede decidir qué conclusión sostener.
-
-*Caso límite:* si el usuario pide «Resumir» con dos o más papers seleccionados, la interfaz debe ofrecer una comparación con criterios visibles, no un resumen automático sin explicación.
-
 ==== Plan 3 · Contrastar y sintetizar papers
 
 - *Plan base:* hacer 3.1; después 3.2 y 3.3.
@@ -379,9 +305,7 @@
 
 #pagebreak()
 
-=== 4. Organizar el aprendizaje (IT-4)
-
-*Objetivo:* conservar papers, notas y dudas para continuar la investigación.
+=== 4. Conservar el proceso (IT-4)
 
 ==== 4.1 Guardar evidencia
 
@@ -398,57 +322,9 @@
 - 4.3.1 Generar un siguiente prompt a partir de los vacíos.
 - 4.3.2 Guardar o enviar el siguiente prompt.
 
-*Resultado observable:* papers guardados con notas, bitácora del proceso y siguiente prompt listo.
-
-*Fin de la tarea:* el usuario puede explicar qué aprendió y qué hará después.
-
-==== Plan 4 · Organizar el aprendizaje
+==== Plan 4 · Conservar el proceso
 
 - *Plan base:* hacer 4.1; después 4.2 y 4.3.
 - *Si ya no necesita un paper:* quitarlo de Guardados en 4.1.2.
 - *Si no identifica vacíos:* volver a IT-3 y revisar 3.3.1.
 - *Si ya tiene nueva pregunta:* guardar el prompt en 4.3.2 y volver a IT-1.
-
-#pagebreak()
-
-== 3. Correspondencia entre tareas de usuario y de interfaz
-
-#table(
-  columns: (1.1fr, 1.1fr, 1.8fr),
-  align: (left, left, left),
-  table.header([*Tarea de usuario*], [*Tarea de interfaz*], [*Resultado compartido*]),
-  [UT-1 · Buscar papers], [IT-1 · Encuadrar la investigación + IT-2 · Explorar papers relacionados], [Búsqueda formulada, papers relacionados explorados y candidatos seleccionados con razones visibles.],
-  [UT-2 · Evaluar papers], [IT-2 · Explorar papers relacionados + IT-3 · Contrastar y sintetizar papers], [Criterios de inclusión, calidad y selección aplicados y justificados.],
-  [UT-3 · Sintetizar papers], [IT-3 · Contrastar y sintetizar papers], [Síntesis verificable con criterios, coincidencias, diferencias y citas.],
-  [UT-4 · Organizar la información], [IT-4 · Organizar el aprendizaje], [Papers, notas, decisiones y siguiente pregunta organizados y recuperables.],
-)
-
-== 4. Presentación progresiva de la información
-
-La interfaz debe mostrar la información en tres niveles, de modo que el usuario construya criterio antes de recibir una respuesta final.
-
-=== Nivel 1 · Interpretación y siguiente paso
-
-- «Esto entendí de tu solicitud.»
-- «Estos son los criterios que sugiero.»
-- «Estos papers podrían servirte y por esto.»
-- Acciones sugeridas editables, siempre reemplazables por lenguaje natural.
-
-=== Nivel 2 · Evidencia y explicación
-
-- Al abrir un paper o una relación: qué comparte, en qué difiere y qué fuente lo respalda.
-- Resúmenes breves con opción de profundizar.
-- Explicaciones progresivas antes de mostrar tablas o síntesis completas.
-
-=== Nivel 3 · Comparación y síntesis
-
-- La tabla y la síntesis aparecen cuando el usuario ya definió papers y criterios.
-- Se muestran citas, contradicciones y vacíos.
-- El usuario puede cuestionar la respuesta y pedir más evidencia.
-
-La interfaz debe mantener visibles cuatro zonas:
-
-- *Paper base y pregunta:* lo que el usuario quiere investigar.
-- *Exploración:* papers candidatos con justificación y selección.
-- *Análisis:* lectura, criterios, comparación y síntesis.
-- *Bitácora del proceso:* papers aceptados, notas, dudas abiertas y próximos prompts.

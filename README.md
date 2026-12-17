@@ -43,6 +43,9 @@ No hay llamadas reales a una IA.
 
 - `docs/HTA-INTERFAZ.md` · HTA de interfaz con 3 tareas evaluables y variantes IT-2.1/IT-2.2.
 - `docs/HTA-INTERFAZ.pdf` · versión PDF del HTA.
+- `docs/HTA-CONOCIMIENTO.typ` / `.pdf` · HTA de usuario y de interfaz centrado en la construcción del conocimiento, con títulos, subtareas y planes.
+- `docs/HTA-USUARIO-CONOCIMIENTO.md` · notas de desarrollo del HTA de usuario (objetivos, resultados, fin y correspondencia).
+- `docs/HTA-INTERFAZ-CONOCIMIENTO.md` · notas de desarrollo del HTA de interfaz (objetivos, alcance, presentación progresiva y zonas).
 - `docs/INFORME-INTERFAZ.typ` / `.pdf` · HTA corregido, flujos de trabajo por usuario con mapas de calor y bitácora resumida.
 - `docs/BITACORA-INTERFAZ.md` · bitácora cronológica de cambios de interfaz, sin fechas.
 - `docs/BITACORA-INTERFAZ.pdf` · versión Typst con la tabla de evidencias y capturas.
