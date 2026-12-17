@@ -280,12 +280,13 @@
 #pagebreak()
 
 // 11 · Evidencias
-#slide-title("Evidencias del proceso", "Criterios y notas ancladas")
-#v(6pt)
-#grid(columns: (1fr, 1fr), gutter: 14pt,
-  shot("presentacion/04-criterios.png", "Criterios construidos por el usuario antes de generar la comparación."),
-  placeholder("Captura pendiente: nota oculta", "Tomar captura del nodo de paper después de pulsar «Ocultar» en una nota: debe verse el indicador de nota oculta y el nodo conservado.", h: 190pt)
-)
+#slide-title("Evidencias del proceso", "Criterios definidos por el usuario")
+#v(10pt)
+#align(center)[
+  #block(width: 66%)[
+    #shot("presentacion/04-criterios.png", "Criterios construidos por el usuario antes de generar la comparación.")
+  ]
+]
 
 #pagebreak()
 
@@ -348,17 +349,6 @@
 )
 #v(6pt)
 #text(size: 10pt, fill: luma(110))[Reemplazar cada recuadro por la captura del visor (ventana de 10 s o tarea seleccionada).]
-
-#pagebreak()
-
-// 15 · Lectura de la evidencia
-#slide-title("Lectura de la evidencia", "Atención, recorrido e implicaciones")
-#v(8pt)
-#grid(columns: (1fr, 1fr, 1fr), gutter: 12pt,
-  placeholder("Dónde concentra la mirada", "Exploración, secciones del paper, criterios, comparación o notas", h: 190pt),
-  placeholder("Cómo recorre las tareas", "Transiciones entre IT-1 y IT-4, vueltas y tiempo por tarea", h: 190pt),
-  placeholder("Qué implica para la interfaz", "Hallazgos, ajustes y citas de los usuarios", h: 190pt)
-)
 
 #pagebreak()
 
