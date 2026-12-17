@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Tesis IA · Exploración por ramas</title>
+  <title>Tesis IA · Espacio de investigación</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234A30BD'/%3E%3Cpath d='M12 4l1.7 5.3L19 11l-5.3 1.7L12 18l-1.7-5.3L5 11l5.3-1.7z' fill='white'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/rework.css">
 </head>
 <body>
   <a class="skip-link" href="#canvas">Saltar al lienzo</a>
@@ -22,7 +23,7 @@
       </button>
 
       <div class="context">
-        <h1 class="question" title="¿Cómo afecta el uso de la IA en el pensamiento crítico de estudiantes universitarios?">¿Cómo afecta el uso de la IA en el pensamiento crítico de estudiantes universitarios?</h1>
+        <h1 class="question" id="header-question" title="">Espacio de investigación</h1>
       </div>
 
       <div class="topbar-side">
@@ -43,10 +44,10 @@
             <span class="gaze-task-label">Tarea</span>
             <select id="gaze-task-select" aria-label="Tarea de interfaz en curso">
               <option value="">Automática</option>
-              <option value="IT-1">IT-1 · Explorar y filtrar papers</option>
-              <option value="IT-2.1">IT-2.1 · Analizar: consulta individual</option>
-              <option value="IT-2.2">IT-2.2 · Analizar: comparación</option>
-              <option value="IT-3">IT-3 · Guardar y organizar evidencia</option>
+              <option value="IT-1">IT-1 · Encuadrar la investigación</option>
+              <option value="IT-2">IT-2 · Explorar papers relacionados</option>
+              <option value="IT-3">IT-3 · Contrastar y sintetizar papers</option>
+              <option value="IT-4">IT-4 · Conservar el proceso</option>
             </select>
           </label>
           <span class="gaze-heat-wrap" id="gaze-heat-wrap">
@@ -63,124 +64,64 @@
           </button>
           <span class="avatar" aria-label="Sesión de Diego">D</span>
         </div>
-        <div class="mobile-toggles">
-          <button type="button" class="icon-btn" data-act="panel-palette" aria-label="Abrir categorías" aria-controls="palette" aria-expanded="false">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          </button>
-          <button type="button" class="icon-btn" data-act="panel-assistant" aria-label="Abrir asistente" aria-controls="assistant" aria-expanded="false">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
-          </button>
-        </div>
       </div>
     </header>
 
-    <div class="main">
-      <aside class="palette" id="palette" aria-labelledby="pal-title"></aside>
-
-      <main class="canvas" id="canvas" tabindex="-1" aria-label="Lienzo de exploración">
+    <div class="main main-single">
+      <main class="canvas" id="canvas" tabindex="-1" aria-label="Lienzo de investigación">
         <div class="world" id="world-wrap">
           <svg class="edges" id="edges" aria-hidden="true"></svg>
           <div id="edge-labels" class="edge-labels" aria-hidden="true"></div>
           <div id="world"></div>
         </div>
-        <div class="drop-tip" id="drop-tip" hidden></div>
-
-        <div class="empty-coach" id="empty-coach">
-          <strong>Abre tu primera rama</strong>
-          <p>Elige una categoría y observa cómo se reparten los papers.</p>
-          <button type="button" class="btn-primary sm" data-act="panel-palette">Ver categorías</button>
-        </div>
 
         <div class="canvas-tools" role="toolbar" aria-label="Herramientas del lienzo">
-          <button type="button" class="icon-btn tool" id="btn-undo" data-act="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-          </button>
-          <button type="button" class="icon-btn tool" id="btn-redo" data-act="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Y)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7v6h-6M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
-          </button>
+          <button type="button" class="icon-btn tool" id="btn-undo" data-act="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)">↶</button>
+          <button type="button" class="icon-btn tool" id="btn-redo" data-act="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Y)">↷</button>
           <span class="sep" aria-hidden="true"></span>
-          <button type="button" class="icon-btn tool" data-act="fit" aria-label="Ajustar y centrar el diagrama" title="Ajustar y centrar (F)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
-          </button>
-          <button type="button" class="icon-btn tool" data-act="layout-reset" aria-label="Restablecer distribución automática" title="Restablecer distribución automática">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          </button>
+          <button type="button" class="icon-btn tool" data-act="fit" aria-label="Ajustar y centrar el diagrama" title="Ajustar y centrar (F)">⤢</button>
+          <button type="button" class="icon-btn tool" data-act="layout-reset" aria-label="Restablecer distribución automática" title="Restablecer distribución automática">▦</button>
           <span class="sep" aria-hidden="true"></span>
-          <button type="button" class="icon-btn tool" data-act="zoom-out" aria-label="Alejar" title="Alejar (−)">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-          </button>
+          <button type="button" class="icon-btn tool" data-act="zoom-out" aria-label="Alejar" title="Alejar (−)">−</button>
           <button type="button" class="zoom-pct" data-act="zoom-reset" aria-label="Restablecer zoom al 100%" title="Restablecer zoom (0)"><span id="zoom-pct">100 %</span></button>
-          <button type="button" class="icon-btn tool" data-act="zoom-in" aria-label="Acercar" title="Acercar (+)">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
+          <button type="button" class="icon-btn tool" data-act="zoom-in" aria-label="Acercar" title="Acercar (+)">+</button>
         </div>
 
-        <div class="minimap" aria-label="Vista general: arrastra el recuadro para moverte">
-          <div class="minimap-map" id="minimap-map"></div>
-          <div class="minimap-view" id="minimap-view" aria-hidden="true"></div>
+        <div class="compare-bar" id="compare-bar" hidden>
+          <span id="compare-bar-text">0 papers seleccionados</span>
+          <button type="button" class="btn-primary sm" data-act="prepare-compare">Preparar comparación</button>
         </div>
+
         <div class="toast" id="toast" role="status" hidden></div>
       </main>
-
-      <aside class="assistant" id="assistant" aria-labelledby="as-title">
-        <header class="as-head">
-          <span class="as-logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg></span>
-          <div class="as-heading">
-            <h2 id="as-title">Asistente</h2>
-          </div>
-          <button type="button" class="icon-btn panel-close" data-act="close-panels" aria-label="Cerrar asistente">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </header>
-
-        <div class="as-body">
-          <section class="as-section" aria-labelledby="as-files-title">
-            <div class="section-head">
-              <h3 id="as-files-title">Papers adjuntos</h3>
-              <span class="count-badge" id="as-count" aria-label="0 papers adjuntos">0</span>
-            </div>
-            <div id="as-attach"></div>
-          </section>
-
-          <section class="as-section" aria-labelledby="as-act-title">
-            <div class="section-head">
-              <h3 id="as-act-title">Acciones</h3>
-              <span class="section-hint" id="as-scope"></span>
-            </div>
-            <div id="as-actions"></div>
-            <div class="as-status" id="as-status" aria-live="polite"></div>
-          </section>
-
-          <section class="as-section as-sugg" id="as-sugg-wrap" aria-labelledby="as-sugg-title" hidden>
-            <div class="section-head"><h3 id="as-sugg-title">Preguntas sugeridas</h3></div>
-            <div class="pills" id="as-pills"></div>
-          </section>
-        </div>
-
-        <section class="as-composer" aria-labelledby="as-input-label">
-          <form id="as-form" class="composer">
-            <label for="as-input" id="as-input-label" class="composer-label">Pregunta sobre los papers adjuntos</label>
-            <textarea id="as-input" rows="2" aria-describedby="as-kbd"></textarea>
-            <button type="submit" id="as-send" class="send" aria-label="Enviar pregunta">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-            </button>
-          </form>
-        </section>
-      </aside>
     </div>
   </div>
 
+  <section class="start-screen" id="start-screen" aria-labelledby="start-title">
+    <div class="start-card">
+      <span class="n-tag">Tesis IA · Investigación guiada</span>
+      <h1 id="start-title">¿Qué quieres investigar?</h1>
+      <p>Escribe un tema, pregunta o intención. La IA interpretará tu punto de partida y recomendará papers relacionados.</p>
+      <form id="start-form" novalidate>
+        <label for="start-input" class="sr-only">Pregunta o tema de investigación</label>
+        <textarea id="start-input" rows="4" maxlength="600" placeholder="Ej.: ¿Cómo afecta la IA generativa al pensamiento crítico de universitarios?"></textarea>
+        <p class="form-error" id="start-error" role="alert" hidden>Escribe una pregunta o tema para empezar.</p>
+        <div class="start-row">
+          <label class="start-seed" for="seed-select">Paper base (opcional)
+            <select id="seed-select"></select>
+          </label>
+          <button type="submit" class="btn-primary">Empezar</button>
+        </div>
+      </form>
+      <p class="start-hint">También puedes escribir cualquier tema: siempre entrarás al mismo espacio de trabajo.</p>
+    </div>
+  </section>
+
   <div class="scrim" id="scrim" hidden></div>
-  <div class="popover" id="popover" role="dialog" aria-modal="true" hidden></div>
   <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden></div>
-  <div class="misalign-scrim" id="misalign-scrim" hidden></div>
-  <div class="misalign-popup misalign-global" id="misalign-popup" role="alertdialog" aria-modal="true" aria-label="Confirmación de actualización" tabindex="-1" hidden></div>
   <div class="sr-only" id="announcer" aria-live="polite"></div>
 
-  <div class="gaze-layer" id="gaze-layer" hidden aria-hidden="true">
-    <div class="gaze-zone" id="gaze-zone"></div>
-  </div>
-
+  <div class="gaze-layer" id="gaze-layer" hidden aria-hidden="true"><div class="gaze-zone" id="gaze-zone"></div></div>
   <div class="gaze-calib" id="gaze-calib" hidden role="dialog" aria-modal="true" aria-labelledby="gaze-calib-title">
     <div class="gaze-calib-bar">
       <div class="gaze-calib-copy">
@@ -192,30 +133,19 @@
     </div>
     <div class="gaze-points" id="gaze-points"></div>
   </div>
-
   <div class="gaze-toast" id="gaze-toast" hidden role="status"></div>
-
   <div class="gaze-heat" id="gaze-heat" hidden role="dialog" aria-modal="true" aria-labelledby="gaze-heat-title">
     <canvas id="gaze-heat-canvas" aria-hidden="true"></canvas>
     <header class="gaze-heat-bar">
-      <div class="gaze-heat-copy">
-        <strong id="gaze-heat-title">Mapa de calor por sesión</strong>
-        <span id="gaze-heat-meta">—</span>
-      </div>
-      <label class="gaze-heat-select-label" for="gaze-heat-select">Sesión
-        <select id="gaze-heat-select"></select>
-      </label>
+      <div class="gaze-heat-copy"><strong id="gaze-heat-title">Mapa de calor por sesión</strong><span id="gaze-heat-meta">—</span></div>
+      <label class="gaze-heat-select-label" for="gaze-heat-select">Sesión <select id="gaze-heat-select"></select></label>
       <button type="button" class="btn-quiet" id="gaze-heat-download">Descargar JSON</button>
       <button type="button" class="btn-quiet" id="gaze-heat-delete">Borrar sesión</button>
       <a class="btn-quiet gaze-viewer-link" href="visor.html" target="_blank" rel="noopener">Abrir visor</a>
       <button type="button" class="btn-quiet" id="gaze-heat-close">Cerrar</button>
     </header>
     <div class="gaze-heat-empty" id="gaze-heat-empty" hidden>Esta sesión no tiene puntos suficientes.</div>
-    <div class="gaze-heat-legend">
-      <span class="gaze-heat-legend-title">Atención visual</span>
-      <span class="gaze-heat-gradient"></span>
-      <span class="gaze-heat-legend-labels"><span>Baja</span><span>Alta</span></span>
-    </div>
+    <div class="gaze-heat-legend"><span class="gaze-heat-legend-title">Atención visual</span><span class="gaze-heat-gradient"></span><span class="gaze-heat-legend-labels"><span>Baja</span><span>Alta</span></span></div>
   </div>
 
   <script src="js/data.js"></script>

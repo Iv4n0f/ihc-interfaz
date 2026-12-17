@@ -47,11 +47,10 @@
   var MAX_SNAPSHOTS = 160;
   var TASKS = [
     { id: 'IT-0', name: 'Operar la interfaz' },
-    { id: 'IT-1', name: 'Explorar y filtrar papers' },
-    { id: 'IT-2', name: 'Analizar papers' },
-    { id: 'IT-2.1', name: 'Analizar: consulta individual' },
-    { id: 'IT-2.2', name: 'Analizar: comparación' },
-    { id: 'IT-3', name: 'Guardar y organizar evidencia' }
+    { id: 'IT-1', name: 'Encuadrar la investigación' },
+    { id: 'IT-2', name: 'Explorar papers relacionados' },
+    { id: 'IT-3', name: 'Contrastar y sintetizar papers' },
+    { id: 'IT-4', name: 'Conservar el proceso' }
   ];
 
   var state = {
@@ -413,24 +412,15 @@
 
   function inferTask(meta) {
     var act = meta && meta.act;
-    var actionId = meta && meta.actionId;
     if (!act) return null;
-    if (act === 'run') {
-      if (actionId === 'comparar') return 'IT-2.2';
-      // En la app, Resumir con 2+ papers genera una comparativa.
-      if (actionId === 'resumen') {
-        var attached = document.querySelectorAll('#assistant .chip-file').length;
-        if (attached >= 2) return 'IT-2.2';
-      }
-      return 'IT-2.1';
-    }
-    if (act.indexOf('compare-') === 0) return 'IT-2.2';
-    if (act === 'ask') return 'IT-2.1';
-    if (act === 'save' || act === 'save-gap' || act === 'tray-toggle' || act === 'focus-paper') return 'IT-3';
-    if (act === 'cat-toggle' || act === 'tile' || act === 'add-confirm' || act === 'add-sugg' ||
-        act === 'add-open' || act === 'show-all' || act === 'info') return 'IT-1';
-    // Adjuntar/quitar papers es una precondición compartida, no una tarea evaluable.
-    if (act === 'attach' || act === 'detach' || act === 'detach-all') return 'IT-0';
+    if (act === 'root-prompt' || act === 'root-ask') return 'IT-1';
+    if (act === 'explore-prompt' || act === 'explore-ask' || act === 'explore-more' ||
+        act === 'include-paper' || act === 'explore-from-paper' || act === 'explore-question') return 'IT-2';
+    if (act === 'paper-prompt' || act === 'paper-ask' || act === 'prepare-compare' ||
+        act === 'criteria-add' || act === 'run-compare' || act === 'crit-toggle' ||
+        act === 'compare-prompt' || act === 'compare-ask') return 'IT-3';
+    if (act === 'note-add' || act === 'note-open-add' || act === 'note-toggle' ||
+        act === 'note-delete' || act === 'save-node' || act === 'next-question') return 'IT-4';
     return null;
   }
 
@@ -646,7 +636,7 @@
       layout: captureLayout(),
       view: readView(),
       taskMode: state.taskMode || 'auto',
-      taskVersion: '3tareas-v1',
+      taskVersion: '4tareas-v1',
       lastAt: 0,
       points: []
     };

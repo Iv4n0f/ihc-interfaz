@@ -41,17 +41,18 @@
     'IT-2': '#D9942C',
     'IT-2.1': '#D9942C',
     'IT-2.2': '#2C8C80',
-    'IT-3': '#D65A86',
+    'IT-3': '#2C8C80',
     'IT-4': '#D65A86'
   };
 
   var HTA_TASKS = {
     'IT-0': 'Operar la interfaz',
-    'IT-1': 'Explorar y filtrar papers',
-    'IT-2': 'Analizar papers',
+    'IT-1': 'Encuadrar la investigación',
+    'IT-2': 'Explorar papers relacionados',
     'IT-2.1': 'Analizar: consulta individual',
     'IT-2.2': 'Analizar: comparación',
-    'IT-3': 'Guardar y organizar evidencia'
+    'IT-3': 'Contrastar y sintetizar papers',
+    'IT-4': 'Conservar el proceso'
   };
   var LEGACY_TASK_MAP = {
     'IT-0': 'IT-0',
@@ -59,6 +60,15 @@
     'IT-2': 'IT-2.1',
     'IT-3': 'IT-2.2',
     'IT-4': 'IT-3'
+  };
+  var V3_TO_V4_TASK = {
+    'IT-0': 'IT-0',
+    'IT-1': 'IT-2',
+    'IT-2': 'IT-3',
+    'IT-2.1': 'IT-3',
+    'IT-2.2': 'IT-3',
+    'IT-3': 'IT-4',
+    'IT-4': 'IT-4'
   };
 
   function htaTaskName(id, fallback) {
@@ -379,6 +389,7 @@
   function normalizeSession(raw) {
     var s = raw || {};
     var wasLegacy = !s.taskVersion;
+    var wasV3 = s.taskVersion === '3tareas-v1';
     s.points = (s.points || []).slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
     s.duration = s.duration || ((s.points.length ? s.points[s.points.length - 1].t : 0) + 100);
     s.snapshots = (s.snapshots || []).filter(function (snap) {
@@ -386,7 +397,6 @@
     }).sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
     s.events = (s.events || []).slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
     s.tasks = (s.tasks || []).slice().sort(function (a, b) { return (a.start || 0) - (b.start || 0); });
-    if (!s.tasks.length) s.tasks = deriveTasks(s, wasLegacy);
     if (wasLegacy) {
       s.tasks.forEach(function (task, i) {
         var oldId = task.id;
@@ -395,22 +405,32 @@
         task.uid = task.id + '-legacy-' + (i + 1);
       });
       s.events.forEach(function (ev) {
-        var oldId = ev.taskId;
-        if (oldId) {
-          ev.taskId = legacyTaskId(oldId);
-          ev.taskName = htaTaskName(ev.taskId, ev.taskName);
-        }
+        if (ev.taskId) { ev.taskId = legacyTaskId(ev.taskId); ev.taskName = htaTaskName(ev.taskId, ev.taskName); }
       });
       s.points.forEach(function (p) { if (p.taskId) p.taskId = legacyTaskId(p.taskId); });
       s.snapshots.forEach(function (snap) {
-        var oldId = snap.taskId;
-        if (oldId) {
-          snap.taskId = legacyTaskId(oldId);
-          snap.taskName = htaTaskName(snap.taskId, snap.taskName);
-        }
+        if (snap.taskId) { snap.taskId = legacyTaskId(snap.taskId); snap.taskName = htaTaskName(snap.taskId, snap.taskName); }
       });
       s.taskVersion = '3tareas-v1';
+      wasV3 = true;
     }
+    if (wasV3) {
+      function mapV3(id) { return V3_TO_V4_TASK[id] || id; }
+      s.tasks.forEach(function (task, i) {
+        task.id = mapV3(task.id);
+        task.name = htaTaskName(task.id, task.name);
+        task.uid = task.id + '-v4-' + (i + 1);
+      });
+      s.events.forEach(function (ev) {
+        if (ev.taskId) { ev.taskId = mapV3(ev.taskId); ev.taskName = htaTaskName(ev.taskId, ev.taskName); }
+      });
+      s.points.forEach(function (p) { if (p.taskId) p.taskId = mapV3(p.taskId); });
+      s.snapshots.forEach(function (snap) {
+        if (snap.taskId) { snap.taskId = mapV3(snap.taskId); snap.taskName = htaTaskName(snap.taskId, snap.taskName); }
+      });
+      s.taskVersion = '4tareas-v1';
+    }
+    if (!s.tasks.length) s.tasks = deriveTasks(s, false);
     s.tasks = s.tasks.filter(function (t) { return t && t.start != null && t.end != null; });
     var onlyAuto = !s.tasks.length || s.tasks.every(function (t) { return t.auto || t.source === 'auto'; }) ||
       (s.tasks.length === 1 && s.tasks[0].id === 'ALL');
@@ -456,12 +476,18 @@
   function inferEventTask(ev) {
     var act = ev && ev.act;
     if (!act) return '';
-    if (act === 'run') return ev.actionId === 'comparar' ? 'IT-2.2' : 'IT-2.1';
-    if (act.indexOf('compare-') === 0) return 'IT-2.2';
-    if (act === 'ask') return 'IT-2.1';
-    if (act === 'save' || act === 'save-gap' || act === 'tray-toggle' || act === 'focus-paper') return 'IT-3';
+    if (act === 'root-prompt' || act === 'root-ask') return 'IT-1';
+    if (act === 'explore-prompt' || act === 'explore-ask' || act === 'explore-more' ||
+        act === 'include-paper' || act === 'explore-from-paper' || act === 'explore-question') return 'IT-2';
+    if (act === 'paper-prompt' || act === 'paper-ask' || act === 'prepare-compare' ||
+        act === 'criteria-add' || act === 'run-compare' || act === 'crit-toggle' ||
+        act === 'compare-prompt' || act === 'compare-ask') return 'IT-3';
+    if (act === 'note-add' || act === 'note-open-add' || act === 'note-toggle' ||
+        act === 'note-delete' || act === 'save-node' || act === 'next-question') return 'IT-4';
+    if (act === 'run' || act === 'ask' || act.indexOf('compare-') === 0) return 'IT-3';
+    if (act === 'save' || act === 'save-gap' || act === 'tray-toggle' || act === 'focus-paper') return 'IT-4';
     if (act === 'cat-toggle' || act === 'tile' || act === 'add-confirm' || act === 'add-sugg' ||
-        act === 'add-open' || act === 'show-all' || act === 'info') return 'IT-1';
+        act === 'add-open' || act === 'show-all' || act === 'info') return 'IT-2';
     if (act === 'attach' || act === 'detach' || act === 'detach-all') return 'IT-0';
     return '';
   }
@@ -2022,12 +2048,10 @@
 
   function taskInfo(id) {
     var map = {
-      'IT-1': 'Explorar y filtrar papers',
-      'IT-2': 'Analizar papers',
-      'IT-2.1': 'Analizar: consulta individual',
-      'IT-2.2': 'Analizar: comparación',
-      'IT-3': 'Guardar y organizar evidencia',
-      'IT-4': 'Guardar evidencia'
+      'IT-1': 'Encuadrar la investigación',
+      'IT-2': 'Explorar papers relacionados',
+      'IT-3': 'Contrastar y sintetizar papers',
+      'IT-4': 'Conservar el proceso'
     };
     return { id: id, name: map[id] || id };
   }

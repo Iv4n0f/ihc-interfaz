@@ -12,27 +12,16 @@ Para detenerlo, cierra la ventana negra (o Ctrl+C).
 
 ## Qué se puede probar
 
-1. Arrastra una categoría (⠿) al lienzo: se abre una rama por opción.
-2. Arrastra una categoría u opción sobre una rama: se abren ramas dentro de ella.
-3. Marca papers (☐): se adjuntan al asistente de la derecha.
-4. Usa una acción (Resumir, Método, Resultados…) o escribe una pregunta: la respuesta aparece como nodo hijo del paper.
-5. Con 2 o más papers adjuntos, usa **Comparar**. Los nodos comparativos adaptan su ancho para mostrar la tabla completa sin barras de desplazamiento internas.
-6. ⓘ explica cómo se obtuvo cada rama; «Añadir categoría» crea una propia (máx. 8 en total).
-7. Abajo a la izquierda: deshacer, rehacer y ajustar el diagrama. Abajo a la derecha: minimapa.
-8. **Seguimiento ocular (opcional):** pasa el cursor por el icono de ojo de la barra superior. Usa **WebGazer** con una calibración de **20 puntos** (5 columnas × 4 filas alternas del layout 5×7, cerca de los bordes) y, al terminar, un círculo muestra la zona de mirada. El icono de diana que aparece al lado permite **ocultar o mostrar la burbuja** sin dejar de registrar puntos. El selector **Tarea** permite marcar IT-1, IT-2.1, IT-2.2 e IT-3 mientras se evalúa; en «Automática» el visor agrupa las acciones por tarea. Mientras la sesión está activa se guardan estados reales de la interfaz como HTML/CSS exacto (sin rasterizar), cuando la interacción se detiene y cuando cambia el zoom, se abre/cierra un popup o diálogo, o se abre la bandeja. Además se registran las acciones (clic, envío, pregunta) y los intervalos de tarea. Requiere abrir el proyecto con `localhost` y permitir la cámara. El procesamiento es local: el vídeo no se envía a ningún servidor. Para mejor precisión vertical: cámara a la altura de los ojos, luz de frente, sin reflejos, cabeza recta y mover solo los ojos. Si usas lentes, evita que la pantalla o una lámpara se refleje en los cristales.
-9. **Sesiones y mapa de calor:** las sesiones se identifican como `sesion-01`, `sesion-02`, etc. No guardan fecha ni hora; conservan su duración y sus datos de análisis. Al desactivar el seguimiento se guarda la sesión con sus puntos, acciones, tareas y duración. El icono de mapa de calor abre el heatmap de cada sesión; permite elegir la sesión, descargar sus puntos en JSON y borrarla. Con `node server.js`, cada sesión se guarda además en `gaze-sessions/` como `<id>.json` (puntos, acciones, tareas y duración) y `<id>.png` (heatmap). Con `python -m http.server` el heatmap queda solo en `localStorage`, porque no existe la API de guardado.
-10. **Visor de sesiones:** abre `http://localhost:5173/visor.html` o usa **Abrir visor** desde el panel de mapa de calor. Lista todas las sesiones y muestra:
-    - **línea de tiempo de estados y acciones**: cada captura es un estado de la página (incluye zoom, popups, diálogos y bandeja) y cada acción queda marcada; puedes hacer clic, arrastrar o usar «Acción ◀ / Acción ▶» para recorrerla;
-    - **franja de estados bajo el slider**: muestra qué captura corresponde a cada tramo, con su tarea, zoom y popup/diálogo;
-    - **heatmap del intervalo** y **heatmap total** generados con **heatmap.js (h337)** sobre la captura real del estado seleccionado, con opción de limitar los puntos al estado actual;
-    - **análisis temporal por tarea**: el heatmap arranca con una ventana automática de 10 s alrededor del instante seleccionado; también puedes elegir una tarea, la sesión completa o definir inicio/fin manuales. Muestra duración, tiempo de mirada, zona dominante y estados cubiertos;
-    - **anotación manual de tareas**: mueve el tiempo, fija «Inicio aquí» y «Fin aquí», elige IT-1, IT-2.1, IT-2.2 o IT-3 y pulsa «Asignar tarea». La aproximación automática es solo una base editable; las tareas manuales se guardan en el JSON de la sesión;
-    - resumen, zonas y elementos más vistos, recorrido de mirada del intervalo y tabla de muestras con tiempo/tarea/zona/elemento/estado/coordenadas;
-    - descarga de JSON/PNG y borrado de la sesión.
+La interfaz es un espacio de investigación en **una sola vista**, organizado por nodos y sin pestañas ni barra de categorías.
 
-    Los estados se guardan como **HTML + CSS exacto de la interfaz**, no como imágenes. El calor del visor se genera con **heatmap.js**. El visor precarga los estados en una ventana de iframes y cachea los heatmaps para que el slider no recargue la interfaz al desplazarse. Cada estado conserva popups, diálogos y scrims tal como estaban en la captura. No depende de la estructura DOM actual: usa el HTML/CSS y los metadatos guardados en cada sesión, de modo que la interfaz puede seguir cambiando sin romper el análisis.
-
-El botón ↻ de la barra superior reinicia la demostración.
+1. **Inicio:** escribe cualquier pregunta o tema (y opcionalmente elige un paper base). Siempre entras al mismo espacio de trabajo.
+2. **Pregunta inicial (IT-1):** la IA muestra qué entendió y permite ajustar el enfoque.
+3. **Exploración recomendada (IT-2):** los papers aparecen ordenados por importancia, con una explicación de por qué están ahí y por qué uno va antes que otro. Desde el prompt interno del nodo puedes pedir «más como este», «que lo contradiga», «otro método», etc.
+4. **Papers:** pulsa **Incluir en análisis** para crear su nodo. Cada nodo tiene secciones colapsables (Problema, Método, Resultados, Limitaciones), un prompt interno, notas visuales que se pueden ocultar sin borrarse, guardar y **Explorar desde este paper**.
+5. **Criterios y comparación (IT-3):** selecciona dos o más papers, pulsa **Preparar comparación**, elige o agrega criterios y pulsa **Generar comparación**. La tabla es compacta, adaptable y sin scrollbars internas. El nodo de comparación permite preguntar por diferencias, coincidencias, vacíos o fuentes.
+6. **Conservar y continuar (IT-4):** añade notas ocultables a los nodos, guarda papers o la síntesis y crea la siguiente pregunta desde la comparación para iniciar otra exploración.
+7. **Organización:** los nodos se acomodan automáticamente en horizontal/vertical según la bifurcación; puedes arrastrarlos desde su cabecera y usar **Restablecer distribución automática**.
+8. **Seguimiento ocular y visor:** se conservan las sesiones, mapas de calor y el visor de estados HTML/CSS con las nuevas tareas IT-1, IT-2, IT-3 e IT-4.
 
 ## Importante
 
