@@ -71,7 +71,12 @@
 
 // 1 · Portada
 #block(width: 100%, height: 100%)[
-  #v(64pt)
+  #v(34pt)
+  #grid(columns: (auto, auto), gutter: 12pt, align: horizon,
+    image("presentacion/logo-tesis-ia.svg", width: 46pt),
+    text(size: 17pt, weight: "bold", fill: dark)[Tesis IA]
+  )
+  #v(18pt)
   #text(size: 12pt, weight: "bold", fill: accent)[PROTOTIPO DE INTERACCIÓN · TESIS IA]
   #v(14pt)
   #text(size: 46pt, weight: "bold", fill: dark)[
@@ -353,12 +358,20 @@
 #pagebreak()
 
 // 15 · Evidencia visual 2
-#slide-title("Evaluación con eye tracking", "Comparación: recorte y atención en la barra")
-#v(6pt)
-#grid(columns: (1.04fr, 0.96fr), gutter: 14pt,
-  capture("presentacion/comparacion-antes.png"),
-  capture("presentacion/comparacion-heatmap.png")
-)
+#slide-title("Evaluación con eye tracking", "Comparación: recorte, atención y tabla completa")
+#v(2pt)
+#align(center)[
+  #block(width: 520pt)[
+    #capture("presentacion/comparacion-antes.png")
+  ]
+]
+#v(5pt)
+#align(center)[
+  #grid(columns: (auto, auto), gutter: 12pt,
+    block(width: 392pt)[#capture("presentacion/comparacion-heatmap.png")],
+    block(width: 282pt)[#capture("presentacion/comparacion-despues.png")]
+  )
+]
 
 #pagebreak()
 
