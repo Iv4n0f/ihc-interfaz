@@ -319,14 +319,47 @@
 
 #pagebreak()
 
-// 13 · Eye tracking método
+// 13 · De la necesidad al conocimiento
+#slide-title("Interacción, IA generativa y conocimiento", "De la necesidad al conocimiento")
+#v(6pt)
+#grid(columns: (1fr, auto, 1fr, auto, 1fr), gutter: 10pt, align: horizon,
+  card("Necesidad y objetivo", [
+    Comprender la literatura y fundamentar decisiones sobre qué papers incluir, cómo contrastarlos y qué conclusión sostener.
+  ], fill: soft, stroke: rgb("#B9ACF2")),
+  text(size: 24pt, weight: "bold", fill: accent)[→],
+  card("Interacción e IA generativa", [
+    La interfaz organiza el proceso en *IT-1 a IT-4*. La IA interpreta, explica, justifica y sugiere; el usuario decide, ajusta y verifica.
+  ], fill: soft, stroke: rgb("#B9ACF2")),
+  text(size: 24pt, weight: "bold", fill: accent)[→],
+  card("Tareas y conocimiento", [
+    El usuario elige con criterio, compara con criterios propios, conserva notas y fuentes, y convierte los vacíos en nuevas preguntas.
+  ], fill: soft, stroke: rgb("#B9ACF2"))
+)
+#v(10pt)
+#block(fill: white, stroke: 0.7pt + linec, radius: 8pt, inset: 12pt)[
+  #text(size: 12pt, weight: "bold", fill: accent)[EJEMPLO CONCRETO]
+  #v(4pt)
+  #text(size: 13.5pt, fill: rgb("#35323F"))[
+    Ante una pregunta sobre IA y pensamiento crítico, la IA ordena papers y explica por qué; el usuario elige dos, define criterios, compara, anota una duda y convierte un vacío en su siguiente pregunta.
+  ]
+]
+#v(8pt)
+#grid(columns: (1fr, 1fr, 1fr), gutter: 10pt,
+  card("La IA acompaña", [Amplía la comprensión con explicaciones y razones; no reemplaza el juicio del usuario.]),
+  card("La interfaz hace visible", [Pregunta, evidencia, criterios, notas y fuentes quedan trazados en nodos.]),
+  card("El ciclo continúa", [La síntesis y los vacíos se transforman en una nueva pregunta de investigación.])
+)
+
+#pagebreak()
+
+// 14 · Eye tracking método
 #slide-title("Tareas de interfaz observadas", "Evaluación con eye tracking")
 #v(8pt)
 #grid(columns: (1fr, 1fr), gutter: 14pt,
   [
     - *5–6 usuarios* del perfil objetivo.
     - Sesión breve con las tareas de interfaz *IT-1 a IT-4*.
-    - Calibración WebGazer de *20 puntos*.
+    - Calibración WebGazer rápida de *5 puntos* (opcional 20).
     - Evidencia del visor: mapas de calor, línea de tiempo, tiempo por tarea y transiciones.
   ],
   card("Tareas observadas", [
