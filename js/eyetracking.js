@@ -41,14 +41,14 @@
   var CALIB_ROWS = [0, 2, 4, 6];
   var CALIB_COLS = 5;
   var CALIB_FAST = [[0, 0], [0, 4], [3, 2], [6, 0], [6, 4]];
-  var SNAPSHOT_TICK_MS = 15000;
+  var SNAPSHOT_TICK_MS = 20000;
   var STORE_KEY = 'tesis-ia-gaze-sessions-v1';
   var SERVER_API = '/api/gaze/sessions';
   var MAX_SESSIONS = 10;
   var MAX_POINTS = 12000;
   var MIN_SESSION_POINTS = 12;
   var SAMPLE_MS = 100;
-  var MAX_SNAPSHOTS = 160;
+  var MAX_SNAPSHOTS = 140;
   var TASKS = [
     { id: 'IT-0', name: 'Operar la interfaz' },
     { id: 'IT-1', name: 'Encuadrar la investigación' },
@@ -516,7 +516,7 @@
     }
     state.events.push(meta);
     state.lastActionAt = Date.now();
-    scheduleSnapshot(550, meta);
+    scheduleSnapshot(750, meta);
   }
 
   function collectCSS() {

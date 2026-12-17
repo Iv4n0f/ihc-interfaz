@@ -540,7 +540,7 @@
   function branchStatusHTML(n) {
     if (!n.closed) return '';
     var hidden = descendantCount(n.id);
-    return '<div class="branch-status"><span>' + (hidden ? hidden + (hidden === 1 ? ' nodo oculto en ramas hijas' : ' nodos ocultos en ramas hijas') : 'Ramas hijas cerradas') + '</span>' +
+    return '<div class="branch-status"><span>' + (hidden ? hidden + (hidden === 1 ? ' nodo oculto en ramas hijas' : ' nodos ocultos en ramas hijas') : 'Nodo cerrado') + '</span>' +
       '<button type="button" class="rw-btn" data-act="open-node" data-node="' + n.id + '">Mostrar</button></div>';
   }
   function endZone(n) { return branchStatusHTML(n) + noteZone(n); }
@@ -1115,8 +1115,9 @@
     var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-node'), n = id ? node(id) : null;
     if (act === 'toggle-collapse' && n) { pushHistory(); n.collapsed = !n.collapsed; save(); renderAll(); return; }
     if (act === 'close-node' && n) {
-      if (!descendantCount(n.id)) { toast('Este nodo no tiene ramas hijas.'); return; }
-      pushHistory(); n.closed = true; save(); renderAll(); toast('Ramas hijas cerradas. Puedes deshacer o volver a mostrarlas.'); return;
+      pushHistory(); n.closed = true; save(); renderAll();
+      toast(descendantCount(n.id) ? 'Ramas hijas cerradas. Puedes deshacer o volver a mostrarlas.' : 'Nodo cerrado.');
+      return;
     }
     if (act === 'open-node' && n) { pushHistory(); n.closed = false; save(); renderAll(); return; }
     if (act === 'help') { openDialog(helpHTML()); return; }

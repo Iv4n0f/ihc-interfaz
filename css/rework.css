@@ -252,3 +252,10 @@
   background: #fff; color: var(--muted); font-size: 10.8px; font-weight: 700;
 }
 .compare-clear:hover { border-color: var(--red-line); color: var(--red); background: var(--red-soft); }
+
+/* Contador de notas en esquina del nodo colapsado */
+.node-rw.is-collapsed .rw-note-count {
+  position: absolute; right: 9px; bottom: 7px; z-index: 2;
+  padding: 1px 6px; font-size: 9.3pt; box-shadow: 0 1px 2px rgba(23,22,31,.08);
+}
+.node-rw.is-collapsed .rw-head { padding-bottom: 12px; }

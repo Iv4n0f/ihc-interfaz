@@ -36,6 +36,7 @@ No hay llamadas reales a una IA.
 - `docs/HTA-USUARIO-CONOCIMIENTO.md` · notas de desarrollo del HTA de usuario (objetivos, resultados, fin y correspondencia).
 - `docs/HTA-INTERFAZ-CONOCIMIENTO.md` · notas de desarrollo del HTA de interfaz (objetivos, alcance, presentación progresiva y zonas).
 - `docs/INFORME-INTERFAZ.typ` / `.pdf` · HTA corregido, flujos de trabajo por usuario con mapas de calor y bitácora resumida.
+- `docs/INFORME-FINAL.typ` / `.pdf` · documento final con carátula, análisis de usuarios, HTA de usuario e interfaz y tabla de modificaciones.
 - `docs/BITACORA-INTERFAZ.md` · bitácora cronológica de cambios de interfaz, sin fechas.
 - `docs/BITACORA-INTERFAZ.pdf` · versión Typst con la tabla de evidencias y capturas.
 - `docs/bitacora/` · capturas usadas como evidencia.
