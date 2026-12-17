@@ -18,6 +18,9 @@
   var pointsWrap = $('#gaze-points');
   var progress = $('#gaze-calib-progress');
   var cancel = $('#gaze-calib-cancel');
+  var calibModeBtn = $('#gaze-calib-mode');
+  var calibTitle = $('#gaze-calib-title');
+  var calibHelp = $('#gaze-calib-help');
   var toastEl = $('#gaze-toast');
 
   var heatToggle = $('#gaze-heat-toggle');
@@ -37,6 +40,7 @@
 
   var CALIB_ROWS = [0, 2, 4, 6];
   var CALIB_COLS = 5;
+  var CALIB_FAST = [[0, 0], [0, 4], [3, 2], [6, 0], [6, 4]];
   var SNAPSHOT_TICK_MS = 15000;
   var STORE_KEY = 'tesis-ia-gaze-sessions-v1';
   var SERVER_API = '/api/gaze/sessions';
@@ -57,6 +61,7 @@
     on: false,
     starting: false,
     calibrating: false,
+    calibMode: 'fast',
     locked: false,
     point: 0,
     points: [],
@@ -210,26 +215,44 @@
     progress.textContent = 'Punto ' + Math.min(state.point + 1, state.points.length) + ' de ' + state.points.length;
   }
 
+  function updateCalibCopy() {
+    var fast = state.calibMode === 'fast';
+    if (calibTitle) calibTitle.textContent = fast ? 'Calibración rápida de mirada' : 'Calibración completa de mirada';
+    if (calibHelp) calibHelp.textContent = fast
+      ? 'Mira el centro de cada punto y haz clic (5 puntos). Mantén la cabeza recta, mueve solo los ojos y evita reflejos o contraluz.'
+      : 'Mira el centro de cada punto y haz clic (20 puntos). Mantén la cabeza recta, mueve solo los ojos y evita reflejos o contraluz.';
+    if (calibModeBtn) {
+      calibModeBtn.textContent = fast ? 'Usar 20 puntos' : 'Usar 5 puntos (rápido)';
+      calibModeBtn.title = fast ? 'Cambiar a calibración completa de 20 puntos' : 'Cambiar a calibración rápida de 5 puntos';
+    }
+  }
+
   function buildPoints() {
     pointsWrap.innerHTML = '';
     state.points = [];
     state.point = 0;
-    CALIB_ROWS.forEach(function (row, rowIndex) {
-      for (var col = 0; col < CALIB_COLS; col++) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gaze-point';
-        // Mantiene el layout 5×7 y usa solo filas alternas (1, 3, 5 y 7).
-        b.style.gridRow = String(row + 1);
-        b.style.gridColumn = String(col + 1);
-        var index = rowIndex * CALIB_COLS + col + 1;
-        b.setAttribute('aria-label', 'Punto de calibración ' + index + '. Mira el centro y haz clic.');
-        b.addEventListener('click', onPointClick);
-        pointsWrap.appendChild(b);
-        state.points.push(b);
-      }
+    var coords = [];
+    if (state.calibMode === 'fast') {
+      coords = CALIB_FAST.slice();
+    } else {
+      CALIB_ROWS.forEach(function (row) {
+        for (var col = 0; col < CALIB_COLS; col++) coords.push([row, col]);
+      });
+    }
+    coords.forEach(function (rc, i) {
+      var row = rc[0], col = rc[1];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gaze-point';
+      b.style.gridRow = String(row + 1);
+      b.style.gridColumn = String(col + 1);
+      b.setAttribute('aria-label', 'Punto de calibración ' + (i + 1) + '. Mira el centro y haz clic.');
+      b.addEventListener('click', onPointClick);
+      pointsWrap.appendChild(b);
+      state.points.push(b);
     });
     if (state.points[0]) state.points[0].classList.add('current');
+    updateCalibCopy();
     updateProgress();
   }
 
@@ -743,7 +766,7 @@
     } catch (err) {
       console.warn('[gaze] No se pudieron reactivar los eventos de ratón', err);
     }
-    toast('Calibración completa. Sesión de mirada iniciada; el círculo sigue tu mirada.', 'ok', 5000);
+    toast((state.calibMode === 'fast' ? 'Calibración rápida completada' : 'Calibración completa') + '. Sesión de mirada iniciada; el círculo sigue tu mirada.', 'ok', 5000);
     setTimeout(function () {
       if (state.on && !state.gazeSeen) {
         toast('No se detecta la mirada. Revisa la cámara, la luz y vuelve a calibrar.', 'error', 6500);
@@ -835,7 +858,7 @@
       state.on = true;
       setToggle(true, false);
       showCalibration();
-      toast('Cámara activa. Calibra la mirada con los 20 puntos.', 'info', 5000);
+      toast('Cámara activa. Calibración rápida: marca los 5 puntos para empezar.', 'info', 5000);
     } catch (err) {
       console.error('[gaze] Error al iniciar WebGazer', err);
       state.starting = false;
@@ -1152,6 +1175,16 @@
     if (!state.on || state.calibrating) return;
     if (event.target.closest('.app')) scheduleSnapshot(500);
   }, true);
+
+  if (calibModeBtn) {
+    calibModeBtn.addEventListener('click', function () {
+      if (!state.calibrating || state.locked) return;
+      state.calibMode = state.calibMode === 'fast' ? 'full' : 'fast';
+      buildPoints();
+      var first = state.points[0];
+      if (first) first.focus({ preventScroll: true });
+    });
+  }
 
   if (cancel) {
     cancel.addEventListener('click', function () {

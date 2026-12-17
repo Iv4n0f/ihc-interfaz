@@ -131,10 +131,11 @@
   <div class="gaze-calib" id="gaze-calib" hidden role="dialog" aria-modal="true" aria-labelledby="gaze-calib-title">
     <div class="gaze-calib-bar">
       <div class="gaze-calib-copy">
-        <strong id="gaze-calib-title">Calibración de mirada</strong>
-        <span id="gaze-calib-progress" aria-live="polite">Punto 1 de 20</span>
+        <strong id="gaze-calib-title">Calibración rápida de mirada</strong>
+        <span id="gaze-calib-progress" aria-live="polite">Punto 1 de 5</span>
       </div>
-      <p>Pon la cámara a la altura de los ojos. Mira el centro del punto y haz clic; mantén la cabeza recta, mueve solo los ojos y evita reflejos o contraluz.</p>
+      <p id="gaze-calib-help">Mira el centro de cada punto y haz clic (5 puntos). Mantén la cabeza recta, mueve solo los ojos y evita reflejos o contraluz.</p>
+      <button type="button" class="btn-quiet" id="gaze-calib-mode">Usar 20 puntos</button>
       <button type="button" class="btn-quiet" id="gaze-calib-cancel">Cancelar</button>
     </div>
     <div class="gaze-points" id="gaze-points"></div>
