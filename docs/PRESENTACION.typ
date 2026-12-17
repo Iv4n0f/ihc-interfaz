@@ -352,8 +352,8 @@
 #slide-title("Evaluación con eye tracking", "Comparación: recorte y atención en la barra")
 #v(6pt)
 #grid(columns: (1.04fr, 0.96fr), gutter: 14pt,
-  shot("bitacora/captura_cambio_lista_recortada_en_la_interfaz.png", "Antes: la tabla comparativa quedaba recortada con barras internas."),
-  shot("bitacora/captura_heatmap_usuario_mirando_la_barra_de_desplazamiento_en_la_lista_en_vez_de_su_contenido.png", "Heatmap: la mirada se concentra en la barra de desplazamiento y no en el contenido.")
+  shot("presentacion/comparacion-antes.png", "Antes: la tabla comparativa quedaba recortada con barras internas."),
+  shot("presentacion/comparacion-heatmap.png", "Heatmap: la mirada se concentra en la barra de desplazamiento y no en el contenido.")
 )
 
 #pagebreak()
