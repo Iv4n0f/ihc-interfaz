@@ -452,7 +452,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #pagebreak()
 #user-evidence(3, "evaluacion/usuario-03.png", "En Usuario 3, el popup «Desalineación en fuentes vinculadas» apareció por tercera vez durante la actualización de la síntesis. El usuario comenzó a pulsarlo de forma automática, sin leerlo, y el registro muestra una atención breve sobre el aviso. Se retiró ese popup por ser redundante; en su lugar, la actualización de la síntesis quedó como una acción más que puede deshacerse.")
 #v(4pt)
-#user-evidence(4, "evaluacion/usuario-04.png", "Explicación pendiente de la captura.")
+#user-evidence(4, "evaluacion/usuario-04.png", "Usuario 4 permaneció mucho tiempo mirando la parte derecha de la tabla comparativa, donde había una barra de desplazamiento incómoda e innecesaria. La atención se concentró en ese control y no en el contenido de la tabla. Por eso se rediseñaron los nodos para mostrar siempre las tablas completas, sin controles incómodos.")
 #pagebreak()
 #user-evidence(5, "evaluacion/usuario-05.png", "Usuario 5 corresponde a la nueva versión de la interfaz. Explicación pendiente de la captura: describir qué zona concentra la atención y qué indica el recorrido temporal.")
 #v(4pt)
