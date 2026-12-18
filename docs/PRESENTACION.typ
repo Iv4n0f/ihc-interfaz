@@ -3,11 +3,11 @@
   height: 540pt,
   margin: (x: 32pt, top: 28pt, bottom: 24pt),
   header: context {
-    set text(font: "Liberation Sans", size: 9.5pt, fill: luma(115))
+    set text(font: "Liberation Sans", size: 8.4pt, fill: luma(115))
     grid(
       columns: (1fr, auto),
       [Tesis IA · Espacio de investigación],
-      [Interacción Humano-Computador]
+      [Lopez Zegarra Ivan Alexander · Alfaro Buiza Jesus Alberto]
     )
     v(-8pt)
     line(length: 100%, stroke: 0.5pt + luma(200))
@@ -90,8 +90,12 @@
   ]
   #v(34pt)
   #line(length: 170pt, stroke: 2.5pt + accent)
-  #v(16pt)
-  #text(size: 15.5pt, fill: muted)[
+  #v(12pt)
+  #text(size: 15pt, weight: "bold", fill: dark)[
+    Lopez Zegarra Ivan Alexander · Alfaro Buiza Jesus Alberto
+  ]
+  #v(10pt)
+  #text(size: 13.5pt, fill: muted)[
     Tareas de usuario · Tareas de interfaz · Construcción del conocimiento con IA
   ]
 ]
@@ -320,7 +324,7 @@
 #pagebreak()
 
 // 13 · De la necesidad al conocimiento
-#slide-title("Interacción, IA generativa y conocimiento", "De la necesidad al conocimiento")
+#slide-title("Interacción, IA generativa y conocimiento", "Necesidades, interfaz e IA generativa")
 #v(6pt)
 #grid(columns: (1fr, auto, 1fr, auto, 1fr), gutter: 10pt, align: horizon,
   card("Necesidad y objetivo", [
