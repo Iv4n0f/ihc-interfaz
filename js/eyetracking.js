@@ -61,7 +61,7 @@
     on: false,
     starting: false,
     calibrating: false,
-    calibMode: 'fast',
+    calibMode: 'full',
     locked: false,
     point: 0,
     points: [],
@@ -858,7 +858,7 @@
       state.on = true;
       setToggle(true, false);
       showCalibration();
-      toast('Cámara activa. Calibración rápida: marca los 5 puntos para empezar.', 'info', 5000);
+      toast('Cámara activa. Calibra la mirada con los 20 puntos.', 'info', 5000);
     } catch (err) {
       console.error('[gaze] Error al iniciar WebGazer', err);
       state.starting = false;

@@ -46,7 +46,7 @@ PORT=5174 node server.js
 - No borrar `gaze-sessions/`: las sesiones anteriores deben conservarse. Las nuevas sesiones se guardan con IDs nuevos.
 - Usar el prototipo en `http://localhost:5174` con `node server.js` para que las sesiones se guarden en el servidor.
 - Pedir consentimiento y explicar que el video se procesa localmente.
-- Calibrar con los 5 puntos de la calibración rápida de WebGazer (o cambiar a 20 puntos si se necesita); buena luz frontal y cámara a la altura de los ojos.
+- Calibrar con los 20 puntos de WebGazer para mayor precisión (o usar el modo rápido de 5 puntos si solo se quiere una referencia aproximada); buena luz frontal y cámara a la altura de los ojos.
 
 ### Recorrido sugerido por usuario (6–8 minutos)
 

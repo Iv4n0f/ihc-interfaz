@@ -359,7 +359,7 @@
   [
     - *5–6 usuarios* del perfil objetivo.
     - Sesión breve con las tareas de interfaz *IT-1 a IT-4*.
-    - Calibración WebGazer rápida de *5 puntos* (opcional 20).
+    - Calibración WebGazer de *20 puntos* (opcional 5 rápidos).
     - Evidencia del visor: mapas de calor, línea de tiempo, tiempo por tarea y transiciones.
   ],
   card("Tareas observadas", [
