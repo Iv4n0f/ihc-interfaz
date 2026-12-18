@@ -450,7 +450,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #v(4pt)
 #user-evidence(2, "evaluacion/usuario-02.png", "Usuario 2 lee la respuesta «¿Qué falta investigar?»: el heatmap y las primeras ventanas del recorrido se concentran en su texto y viñetas. Luego la mirada salta a las preguntas sugeridas del asistente, donde continúa el recorrido. El patrón muestra el paso de la comprensión de la respuesta a la búsqueda de una acción siguiente, en una interfaz donde ambas zonas estaban separadas.")
 #pagebreak()
-#user-evidence(3, "evaluacion/usuario-03.png", "Explicación pendiente de la captura.")
+#user-evidence(3, "evaluacion/usuario-03.png", "En Usuario 3, el popup «Desalineación en fuentes vinculadas» apareció por tercera vez durante la actualización de la síntesis. El usuario comenzó a pulsarlo de forma automática, sin leerlo, y el registro muestra una atención breve sobre el aviso. Se retiró ese popup por ser redundante; en su lugar, la actualización de la síntesis quedó como una acción más que puede deshacerse.")
 #v(4pt)
 #user-evidence(4, "evaluacion/usuario-04.png", "Explicación pendiente de la captura.")
 #pagebreak()
