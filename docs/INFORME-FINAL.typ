@@ -474,7 +474,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #v(4pt)
 #user-evidence(8, "evaluacion/usuario-08.png", "Usuario 8 dedicó más tiempo que los demás a leer los resúmenes y resultados, y registró lo que entendía mediante notas. Casi ningún usuario utilizó la función de guardado: probablemente asumían que todo lo que está en el lienzo se conserva automáticamente —y así ocurre—, por lo que el guardado explícito no fue observado ni usado en ningún caso.")
 #pagebreak()
-#user-evidence(9, "evaluacion/usuario-09.png", "Explicación pendiente de la captura.")
+#user-evidence(9, "evaluacion/usuario-09.png", "Usuario 9 lee las preguntas de forma muy superficial y se queda con la primera opción que ve: el heatmap y el recorrido temporal se concentran en la primera pregunta y no se detienen en las razones ni en las demás alternativas. El exceso de texto y la escasa jerarquía visual parecen dificultar el análisis; convendría acortar las explicaciones o presentar las preguntas sugeridas de otra forma, dejando más claro que abren nuevos nodos de exploración.")
 
 #pagebreak()
 
