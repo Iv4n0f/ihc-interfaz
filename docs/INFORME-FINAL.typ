@@ -446,9 +446,9 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
   #v(6pt)
 ]
 
-#user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Permaneció aproximadamente 10 segundos observando los dos nodos iniciales sin comprender cómo continuar, por lo que fue necesario explicarle qué era una rama de estudio y cómo se utilizaba en la interfaz. La atención sostenida en ambos nodos, sin un avance claro, evidencia una barrera de entrada asociada a la metáfora de exploración por ramas.")
+#user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Permaneció unos 10 segundos mirando los dos nodos iniciales sin comprender cómo continuar; fue necesario explicarle qué era una rama de estudio y cómo se usaba. La atención sostenida en ambos nodos evidencia una barrera de entrada en la metáfora de exploración por ramas.")
 #v(4pt)
-#user-evidence(2, "evaluacion/usuario-02.png", "Usuario 2 concentra la mayor parte de su atención en el nodo de respuesta «¿Qué falta investigar?»: el heatmap se sitúa sobre el texto y las viñetas de la respuesta, y el recorrido temporal permanece en esa zona durante las primeras ventanas, lo que indica lectura del contenido. Luego la mirada salta hacia la parte inferior derecha del asistente y se concentra en las preguntas sugeridas, donde continúa el recorrido. El patrón sugiere que el usuario pasó de comprender la respuesta a buscar cómo continuar, y que la respuesta y las opciones para seguir estaban separadas en la interfaz.")
+#user-evidence(2, "evaluacion/usuario-02.png", "Usuario 2 lee la respuesta «¿Qué falta investigar?»: el heatmap y las primeras ventanas del recorrido se concentran en su texto y viñetas. Luego la mirada salta a las preguntas sugeridas del asistente, donde continúa el recorrido. El patrón muestra el paso de la comprensión de la respuesta a la búsqueda de una acción siguiente, en una interfaz donde ambas zonas estaban separadas.")
 #pagebreak()
 #user-evidence(3, "evaluacion/usuario-03.png", "Explicación pendiente de la captura.")
 #v(4pt)
