@@ -431,7 +431,7 @@ El análisis se presenta en dos niveles: las *tareas de usuario (UT)* describen 
 // ===================== 3. EVALUACIÓN =====================
 = 3. Evaluación con eye tracking
 
-La evaluación se plantea de forma cualitativa y centrada en la atención visual. Las nueve capturas siguientes se etiquetan como Usuario 1 a Usuario 9; cada una proviene del visor de sesiones y muestra el heatmap y/o el paso temporal del intervalo analizado. La explicación de cada captura interpreta dónde mira el usuario, qué zona domina y qué puede indicar para la interfaz; no se usan promedios numéricos como criterio de éxito.
+La evaluación se plantea de forma cualitativa y centrada en la atención visual. Cada usuario exploró la demo con libertad: no se le indicó una secuencia exacta de pasos y el tiempo dedicado a leer, comparar o volver atrás varió según su interés, su comprensión del tema y la curiosidad que le despertó la propuesta. Por eso no se usan promedios numéricos como criterio de éxito: reducir la experiencia a tiempos o conteos ocultaría diferencias relevantes y señales valiosas de cada recorrido. Las nueve capturas se etiquetan como Usuario 1 a Usuario 9 y muestran el heatmap y/o el paso temporal del intervalo analizado. La explicación de cada una interpreta dónde mira el usuario, qué zona domina y qué señal útil aporta sobre la interfaz.
 
 #let user-evidence(n, path, note) = block(width: 100%, breakable: false)[
   #text(size: 11pt, weight: "bold", fill: rgb("#1E2A44"))[Usuario #n]
