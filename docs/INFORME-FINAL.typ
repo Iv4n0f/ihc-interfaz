@@ -428,6 +428,44 @@ El análisis se presenta en dos niveles: las *tareas de usuario (UT)* describen 
 
 #pagebreak()
 
+// ===================== 3. EVALUACIÓN =====================
+= 3. Evaluación con eye tracking
+
+La evaluación se plantea de forma cualitativa y centrada en la atención visual. Las nueve capturas siguientes se etiquetan como Usuario 1 a Usuario 9; cada una proviene del visor de sesiones y muestra el heatmap y/o el paso temporal del intervalo analizado. La explicación de cada captura interpreta dónde mira el usuario, qué zona domina y qué puede indicar para la interfaz; no se usan promedios numéricos como criterio de éxito.
+
+#let user-evidence(n, path, note) = block(width: 100%, breakable: false)[
+  #text(size: 11pt, weight: "bold", fill: rgb("#1E2A44"))[Usuario #n]
+  #v(3pt)
+  #align(center)[
+    #block(width: 12.4cm, stroke: 0.5pt + luma(175), radius: 2pt, clip: true)[
+      #image(path, width: 100%)
+    ]
+  ]
+  #v(3pt)
+  #text(size: 9pt, fill: luma(45))[#note]
+  #v(6pt)
+]
+
+#user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Explicación pendiente de la captura: describir qué zona concentra la atención y qué indica el recorrido temporal.")
+#v(4pt)
+#user-evidence(2, "evaluacion/usuario-02.png", "Explicación pendiente de la captura.")
+#pagebreak()
+#user-evidence(3, "evaluacion/usuario-03.png", "Explicación pendiente de la captura.")
+#v(4pt)
+#user-evidence(4, "evaluacion/usuario-04.png", "Explicación pendiente de la captura.")
+#pagebreak()
+#user-evidence(5, "evaluacion/usuario-05.png", "Usuario 5 corresponde a la nueva versión de la interfaz. Explicación pendiente de la captura: describir qué zona concentra la atención y qué indica el recorrido temporal.")
+#v(4pt)
+#user-evidence(6, "evaluacion/usuario-06.png", "Explicación pendiente de la captura.")
+#pagebreak()
+#user-evidence(7, "evaluacion/usuario-07.png", "Explicación pendiente de la captura.")
+#v(4pt)
+#user-evidence(8, "evaluacion/usuario-08.png", "Explicación pendiente de la captura.")
+#pagebreak()
+#user-evidence(9, "evaluacion/usuario-09.png", "Explicación pendiente de la captura.")
+
+#pagebreak()
+
 // ===================== 4. MODIFICACIONES =====================
 = 4. Modificación de la interfaz
 
