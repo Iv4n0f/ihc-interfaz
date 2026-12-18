@@ -470,7 +470,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #v(4pt)
 #user-evidence-pair(6, "evaluacion/usuario-06-1.png", "evaluacion/usuario-06-2.png", "Usuario 6 sigue el flujo de forma ordenada y sin necesidad de explicaciones. Primero observa el nodo inicial: la pregunta y lo que la IA entendió de su prompt; luego pasa al nodo de exploración, donde revisa los criterios y las razones con los que la IA sugiere los papers. El recorrido temporal y el heatmap se mantienen en esa secuencia —pregunta inicial, interpretación y exploración recomendada—, lo que muestra una lectura ordenada y predecible del flujo.")
 #pagebreak()
-#user-evidence(7, "evaluacion/usuario-07.png", "Explicación pendiente de la captura.")
+#user-evidence(7, "evaluacion/usuario-07.png", "Usuario 7 presenta dificultades porque dos nodos de paper se superpusieron en el layout automático. Aunque los nodos pueden moverse manualmente, la superposición inicial rompe el estado de atención del usuario y lo obliga a reorganizar el lienzo antes de trabajar. Este problema fue común en las primeras versiones de la nueva interfaz y se corrigió posteriormente.")
 #v(4pt)
 #user-evidence(8, "evaluacion/usuario-08.png", "Explicación pendiente de la captura.")
 #pagebreak()
