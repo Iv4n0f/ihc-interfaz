@@ -472,7 +472,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #pagebreak()
 #user-evidence(7, "evaluacion/usuario-07.png", "Usuario 7 presenta dificultades porque dos nodos de paper se superpusieron en el layout automático. Aunque los nodos pueden moverse manualmente, la superposición inicial rompe el estado de atención del usuario y lo obliga a reorganizar el lienzo antes de trabajar. Este problema fue común en las primeras versiones de la nueva interfaz y se corrigió posteriormente.")
 #v(4pt)
-#user-evidence(8, "evaluacion/usuario-08.png", "Explicación pendiente de la captura.")
+#user-evidence(8, "evaluacion/usuario-08.png", "Usuario 8 dedicó más tiempo que los demás a leer los resúmenes y resultados, y registró lo que entendía mediante notas. Casi ningún usuario utilizó la función de guardado: probablemente asumían que todo lo que está en el lienzo se conserva automáticamente —y así ocurre—, por lo que el guardado explícito no fue observado ni usado en ningún caso.")
 #pagebreak()
 #user-evidence(9, "evaluacion/usuario-09.png", "Explicación pendiente de la captura.")
 
