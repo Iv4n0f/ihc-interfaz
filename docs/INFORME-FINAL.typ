@@ -139,7 +139,7 @@ La interfaz debe reducir la carga cognitiva del estudiante, mostrar las razones 
 // ===================== 2. TAREAS =====================
 = 2. Análisis de tareas
 
-El análisis se presenta en dos niveles: las *tareas de usuario (UT)* describen lo que el estudiante quiere lograr; las *tareas de interfaz (IT)* describen cómo las acciones en el prototipo permiten alcanzar esos resultados. Ambos HTA usan numeración jerárquica y planes debajo de cada tarea.
+El análisis se presenta en dos niveles: las *tareas de usuario (UT)* describen lo que el usuario quiere lograr; las *tareas de interfaz (IT)* describen cómo las acciones en el prototipo permiten alcanzar esos resultados.
 
 == 2.1 HTA de usuario
 
