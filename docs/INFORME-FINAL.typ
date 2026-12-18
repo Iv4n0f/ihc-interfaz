@@ -448,7 +448,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 
 #user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Permaneció aproximadamente 10 segundos observando los dos nodos iniciales sin comprender cómo continuar, por lo que fue necesario explicarle qué era una rama de estudio y cómo se utilizaba en la interfaz. La atención sostenida en ambos nodos, sin un avance claro, evidencia una barrera de entrada asociada a la metáfora de exploración por ramas.")
 #v(4pt)
-#user-evidence(2, "evaluacion/usuario-02.png", "Explicación pendiente de la captura.")
+#user-evidence(2, "evaluacion/usuario-02.png", "Usuario 2 concentra la mayor parte de su atención en el nodo de respuesta «¿Qué falta investigar?»: el heatmap se sitúa sobre el texto y las viñetas de la respuesta, y el recorrido temporal permanece en esa zona durante las primeras ventanas, lo que indica lectura del contenido. Luego la mirada salta hacia la parte inferior derecha del asistente y se concentra en las preguntas sugeridas, donde continúa el recorrido. El patrón sugiere que el usuario pasó de comprender la respuesta a buscar cómo continuar, y que la respuesta y las opciones para seguir estaban separadas en la interfaz.")
 #pagebreak()
 #user-evidence(3, "evaluacion/usuario-03.png", "Explicación pendiente de la captura.")
 #v(4pt)
