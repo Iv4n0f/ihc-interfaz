@@ -454,7 +454,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #v(4pt)
 #user-evidence(4, "evaluacion/usuario-04.png", "Usuario 4 permaneció mucho tiempo mirando la parte derecha de la tabla comparativa, donde había una barra de desplazamiento incómoda e innecesaria. La atención se concentró en ese control y no en el contenido de la tabla. Por eso se rediseñaron los nodos para mostrar siempre las tablas completas, sin controles incómodos.")
 #pagebreak()
-#user-evidence(5, "evaluacion/usuario-05.png", "Usuario 5 corresponde a la nueva versión de la interfaz. Explicación pendiente de la captura: describir qué zona concentra la atención y qué indica el recorrido temporal.")
+#user-evidence(5, "evaluacion/usuario-05.png", "Usuario 5 corresponde a la nueva versión de la interfaz. En la versión anterior, cada respuesta del LLM sobre un paper creaba un nodo nuevo, lo que obligaba a mover la mirada para leer cada respuesta y resultaba incómodo e innecesario cuando solo se quería resolver una duda puntual. En el nuevo diseño, el prompt y la respuesta están dentro del mismo nodo de paper: el nodo es autocontenido y reúne todo lo relacionado con ese paper, por lo que preguntar y leer la respuesta resulta más rápido y cómodo, y el usuario puede concentrarse en comprender ese paper específico.")
 #v(4pt)
 #user-evidence(6, "evaluacion/usuario-06.png", "Explicación pendiente de la captura.")
 #pagebreak()
