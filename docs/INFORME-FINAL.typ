@@ -39,6 +39,12 @@
   [#fig(path1, cap1)], [#fig(path2, cap2)]
 )
 
+#let thumb(path, caption) = block(width: 100%)[
+  #block(width: 100%, stroke: 0.4pt + luma(190), radius: 2pt, clip: true)[#image(path, width: 100%)]
+  #v(1pt)
+  #text(size: 7pt, fill: luma(85))[#caption]
+]
+
 // ===================== PORTADA =====================
 #block(width: 100%, height: 100%)[
   #align(center)[
@@ -82,28 +88,24 @@
 // ===================== 1. USUARIOS =====================
 = 1. Análisis de usuarios
 
-== 1.1 Usuarios objetivo
+== 1.1 Usuario objetivo
 
-El usuario objetivo son los *estudiantes universitarios de pregrado* que necesitan analizar y comprender papers para sustentar sus proyectos de investigación. Se distinguen dos grupos:
+El usuario objetivo son los *tesistas de pregrado* de universidades peruanas que necesitan analizar y comprender papers para sustentar sus proyectos de investigación. Seleccionan, comparan y comprenden papers durante semanas o meses para construir el estado del arte de su tesis; requieren mayor alcance y rigurosidad que en otros trabajos del pregrado y deben poder explicar y defender sus decisiones ante su asesor y su jurado.
 
-- *Tesistas de pregrado (usuario primario):* seleccionan, comparan y comprenden papers durante semanas o meses para construir el estado del arte de su tesis. Necesitan mayor alcance y rigurosidad que en otros trabajos del pregrado.
-- *Estudiantes de cursos con trabajo de investigación (usuario secundario):* revisan y comprenden pocas fuentes para aprender sobre un tema y entregar un informe de curso. Sus tareas son una versión más corta de las del tesista.
-- *Perfil negativo:* quien busca que la IA escriba el estado del arte sin leer las fuentes. La interfaz no se diseña para ese uso: busca apoyar la comprensión y la decisión del estudiante.
-
-== 1.2 Características de los usuarios
+== 1.2 Características del usuario
 
 #table(
-  columns: (1.05fr, 1.45fr, 1.35fr),
-  align: (left, left, left),
-  table.header([*Característica*], [*Tesistas de pregrado*], [*Cursos con investigación*]),
-  [Edad, cultura e idioma], [Aprox. 20–23 años. Hispanohablantes de universidades peruanas. Inglés A2–B2 con apoyo de traductor; les cuesta la jerga técnica.], [Aprox. 17–20 años. Hispanohablantes de universidades peruanas. Inglés A2–B2 con apoyo de traductor.],
-  [Educación], [Últimos ciclos de ingeniería, computación o ciencias. Conocen APA/IEEE en general.], [Cualquier ciclo. Formación básica en investigación.],
-  [Conocimientos específicos], [Dominan los fundamentos de su carrera, no la jerga del subcampo. Casi no usan booleanos ni filtros avanzados.], [Dominan los fundamentos de su carrera, no la jerga del subcampo. Casi no usan filtros avanzados.],
-  [Experiencia tecnológica], [Alfabetismo alto: usan Google y chatbots de IA a diario. Poca experiencia con bases académicas como Scopus, IEEE Xplore o Semantic Scholar.], [Igual: alta familiaridad con buscadores y chatbots, baja con bases académicas especializadas.],
-  [Motivación y actitud], [Terminar la tesis a tiempo; temen omitir un paper clave. Inseguridad al empezar, frustración tras búsquedas fallidas, estrés en semanas de entrega.], [Cumplir la entrega; el interés depende del tema. Inseguridad al empezar y frustración tras pocas búsquedas fallidas.],
-  [Dominio del conocimiento], [Primera investigación larga. Responsables del estado del arte, la metodología y la redacción.], [Trabajos cortos de semanas con pocas fuentes; poca experiencia revisando literatura.],
-  [Ambiente de trabajo], [Casa, laboratorio o biblioteca con laptop. Sin acceso a revistas de pago. Trabajan de noche o fines de semana. Alternan buscador, PDFs, gestor de referencias y chatbots.], [Casa, biblioteca o laboratorio con laptop. Acceso limitado a revistas de pago.],
-  [Relaciones y comunicación], [Asesor con reuniones periódicas y disponibilidad variable; jurado al final. Comparten fuentes por WhatsApp o correo.], [Docente y compañeros de grupo. Coordinan avances por WhatsApp.]
+  columns: (1.05fr, 2.95fr),
+  align: (left, left),
+  table.header([*Característica*], [*Tesistas de pregrado*]),
+  [Edad, cultura e idioma], [Aprox. 20–23 años. Hispanohablantes de universidades peruanas. Inglés A2–B2 con apoyo de traductor; les cuesta la jerga técnica.],
+  [Educación], [Últimos ciclos (PFC I–III) de ingeniería, computación o ciencias. Conocen APA/IEEE en general.],
+  [Conocimientos específicos], [Dominan los fundamentos de su carrera, no la jerga del subcampo. Casi no usan booleanos ni filtros avanzados.],
+  [Experiencia con la tecnología], [Alfabetismo alto: usan Google y chatbots de IA a diario. Poca experiencia con bases académicas como Scopus, IEEE Xplore o Semantic Scholar.],
+  [Motivación y actitud], [Terminar la tesis a tiempo; temen que el jurado note un paper clave ausente. Inseguridad al empezar, frustración tras 2–3 búsquedas fallidas, alivio al hallar una fuente clave y estrés en semanas de entrega.],
+  [Experiencia en el dominio del conocimiento], [Primera investigación larga de varios semestres; responsables del estado del arte, la metodología y la redacción. Algunos trabajan o hacen prácticas.],
+  [Ambiente de trabajo y contexto social], [Casa, laboratorio o biblioteca con laptop. Sin acceso a revistas de pago. Trabajan de noche o fines de semana. Alternan buscador, PDFs, gestor de referencias y chatbots.],
+  [Relaciones y patrones de comunicación], [Asesor con reuniones periódicas y disponibilidad variable; jurado al final. Comparten fuentes por WhatsApp o correo electrónico.]
 )
 
 == 1.3 Necesidades y objetivos
@@ -434,14 +436,19 @@ La siguiente tabla resume los cambios realizados en la interfaz. Los cuatro prim
 #set text(size: 8.3pt)
 #set table(inset: 4pt, stroke: 0.45pt + luma(185), fill: (_, y) => if y == 0 { luma(232) })
 #table(
-  columns: (0.28fr, 1.05fr, 1.2fr, 1.55fr, 1.0fr),
+  columns: (0.28fr, 0.95fr, 1.05fr, 1.5fr, 1.25fr),
   align: (left, left, left, left, left),
-  table.header([*N.º*], [*Cambio*], [*Situación previa*], [*Modificación realizada*], [*Evidencia*]),
-  [1], [Nodos movibles y organización manual del lienzo], [El layout era automático y las respuestas no se podían acomodar manualmente.], [Los nodos creados a partir de papers (respuestas, preguntas, comparaciones y notas) se pueden arrastrar; papers y ramas permanecen estáticos. Se conserva la posición manual y se añadió «Restablecer distribución automática».], [Bitácora, cambio 1: `03-app-nodo-movido.png`],
-  [2], [Enfoque y centralidad del popup de divergencia], [El aviso de desalineación quedaba pegado al nodo y dependía del scroll.], [El aviso se muestra centrado en pantalla sobre un scrim, como `alertdialog`; recibe foco, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.], [Bitácora, cambio 2: `04-app-popup-foco.png`, `05-app-popup-centrado.png`],
-  [3], [Comparativas adaptables al contenido de la tabla], [La tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y la mirada se concentraba en la barra de desplazamiento.], [El nodo adapta su ancho al número de columnas: 120 px base + 110 px por columna, mínimo 380 px y máximo 1360 px. La tabla usa layout fijo, celdas compactas y altura natural, sin scroll horizontal ni vertical interno.], [Bitácora, cambio 3: captura de tabla recortada y heatmap de la barra de desplazamiento],
-  [4], [Resaltado del paper guardado en su nodo], [Al pulsar un paper en Guardados se resaltaba el nodo completo, pero no la fila concreta dentro de nodos con varias fuentes.], [Se resalta el nodo y la fila específica del paper dentro de él; el foco se mantiene en la casilla de esa fila. Mejora IT-4 · Conservar el proceso sin crear una tarea nueva.], [Bitácora, cambio 4: `BITACORA-INTERFAZ.md`],
-  [5], [Nueva versión: espacio de investigación por nodos], [La interacción se basaba en una barra de categorías, un asistente lateral con botones de acciones y comandos; el usuario exploraba filtros antes de formular su intención y la comparación era una acción final.], [Se retiraron la barra de categorías, el asistente lateral y los comandos. La interfaz quedó en una sola vista con inicio mínimo, pregunta inicial, exploración recomendada con prioridades y razones, nodos de paper con resumen colapsable, prompt interno, notas ancladas, criterios propios, comparación actualizable, notas en esquina al colapsar, cierre de ramas y siguientes preguntas priorizadas. El visor y el eye tracking se actualizaron a IT-1 a IT-4.], [Figs. 1 a 6 de la subsección 4.1; capturas de la presentación],
+  table.header([*N.º*], [*Cambio*], [*Situación previa*], [*Modificación realizada*], [*Evidencia visual*]),
+  [1], [Nodos movibles y organización manual del lienzo], [El layout era automático y las respuestas no se podían acomodar manualmente.], [Los nodos creados a partir de papers (respuestas, preguntas, comparaciones y notas) se pueden arrastrar; papers y ramas permanecen estáticos. Se conserva la posición manual y se añadió «Restablecer distribución automática».], [#thumb("bitacora/03-app-nodo-movido.png", "Nodo comparativo movido manualmente en el lienzo.")],
+  [2], [Enfoque y centralidad del popup de divergencia], [El aviso de desalineación quedaba pegado al nodo y dependía del scroll.], [El aviso se muestra centrado en pantalla sobre un scrim, como `alertdialog`; recibe foco, permite Tab y Shift+Tab, Escape deshace y al cerrar devuelve el foco al puerto de la comparativa.], [#thumb("bitacora/05-app-popup-centrado.png", "Popup de divergencia centrado con scrim y foco visible.")],
+  [3], [Comparativas adaptables al contenido de la tabla], [La tabla comparativa quedaba recortada dentro de un nodo de ancho fijo y la mirada se concentraba en la barra de desplazamiento.], [El nodo adapta su ancho al número de columnas: 120 px base + 110 px por columna, mínimo 380 px y máximo 1360 px. La tabla usa layout fijo, celdas compactas y altura natural, sin scroll horizontal ni vertical interno.], [#thumb("presentacion/comparacion-antes.png", "Antes: tabla recortada con barras internas.") #v(3pt) #thumb("presentacion/05-comparacion.png", "Después: tabla adaptable y síntesis visible.")],
+  [4], [Resaltado del paper guardado en su nodo], [Al pulsar un paper en Guardados se resaltaba el nodo completo, pero no la fila concreta dentro de nodos con varias fuentes.], [Se resalta el nodo y la fila específica del paper dentro de él; el foco se mantiene en la casilla de esa fila. Mejora IT-4 · Conservar el proceso sin crear una tarea nueva.], [#thumb("mejoras-aplicadas/02-guardados-despues.png", "Papers guardados y paper resaltado en su nodo.")],
+  [5], [Nueva versión: espacio de investigación por nodos], [La interacción se basaba en una barra de categorías, un asistente lateral con botones de acciones y comandos; el usuario exploraba filtros antes de formular su intención y la comparación era una acción final.], [Se retiraron la barra de categorías, el asistente lateral y los comandos. La interfaz quedó en una sola vista con inicio mínimo, pregunta inicial, exploración recomendada con prioridades y razones, nodos de paper con resumen colapsable, prompt interno, notas ancladas, criterios propios, comparación actualizable, notas en esquina al colapsar, cierre de nodos y siguientes preguntas priorizadas. El visor y el eye tracking se actualizaron a IT-1 a IT-4.], [#grid(columns: (1fr, 1fr), gutter: 3pt,
+    thumb("presentacion/01-inicio.png", "Inicio mínimo."),
+    thumb("presentacion/02-pregunta-exploracion.png", "Exploración priorizada."),
+    thumb("presentacion/05-comparacion.png", "Comparación y síntesis."),
+    thumb("presentacion/06-siguiente-pregunta.png", "Siguientes preguntas.")
+  )]
 )
 
 #v(6pt)
@@ -472,7 +479,3 @@ Cada paper incluido se convierte en un nodo con secciones colapsables de Problem
 #fig2("presentacion/05-comparacion.png", "Comparación con criterios visibles y síntesis con fuentes.", "presentacion/06-siguiente-pregunta.png", "Siguientes preguntas priorizadas con razones concretas.")
 
 La comparación se genera solo después de que el usuario elige o edita los criterios. Si se modifica un criterio, la comparativa existente se actualiza dinámicamente. El nodo comparativo mantiene la tabla adaptable sin barras internas y la síntesis con fuentes. Desde la comparación se crea un nodo de siguientes preguntas con varias opciones priorizadas y razones concretas; el usuario elige una y abre una nueva exploración. El botón *Quitar todos* de la barra de selección permite desmarcar todos los papers para preparar una comparación nueva.
-
-=== Cierre del cambio
-
-La nueva versión mantiene las funciones anteriores que seguían siendo útiles (comparación adaptable, resaltado de fila guardada, popup accesible) y añade mecanismos de control del usuario: colapsar cualquier nodo, cerrar ramas sin compactar el nodo y sin perder sus hijos, notas en esquina y actualización de la comparativa. El visor de sesiones conserva las cinco sesiones anteriores y acepta las nuevas tareas de interfaz IT-1 a IT-4.
