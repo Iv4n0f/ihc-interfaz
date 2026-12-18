@@ -1743,11 +1743,12 @@
 
   function temporalAnalysis(points) {
     var binMs = 1000;
-    var start = state.interval.start || 0;
+    var stateOnly = el.intervalStateOnly ? el.intervalStateOnly.checked : true;
+    var snap = currentSnapshot();
+    var start = (stateOnly && snap && snap.t != null) ? snap.t : (state.interval.start || 0);
     var end = state.interval.end || (state.session ? state.session.duration : start + binMs);
     var W = Math.max(1, state.session.width || 1440);
     var H = Math.max(1, state.session.height || 800);
-    var snap = currentSnapshot();
     var buckets = {};
     points.forEach(function (p) {
       var idx = Math.floor(Math.max(0, (p.t || 0) - start) / binMs);
@@ -1760,7 +1761,7 @@
       Object.keys(obj).forEach(function (k) { if (!best || obj[k] > best.v) best = { k: k, v: obj[k] }; });
       return best ? best.k : '—';
     }
-    var bins = keys.map(function (idx) {
+    var bins = keys.map(function (idx, pos) {
       var pts = buckets[idx];
       var dts = pointDurations(pts, state.session.duration || 0);
       var sx = 0, sy = 0, regionMs = {}, elementMs = {};
@@ -1775,6 +1776,7 @@
       var cx = sx / pts.length, cy = sy / pts.length;
       return {
         idx: idx,
+        rel: pos + 1,
         t0: start + idx * binMs,
         t1: Math.min(end, start + (idx + 1) * binMs),
         count: pts.length,
@@ -1853,7 +1855,7 @@
       ctx.lineWidth = 3;
       ctx.stroke();
       if (idx === 0 || idx === pts.length - 1 || idx % labelEvery === 0) {
-        var label = formatTime(q.b.t0);
+        var label = String(q.b.rel);
         ctx.font = '700 11px Inter, system-ui, sans-serif';
         var tw = ctx.measureText(label).width + 10;
         var lx = Math.min(W - tw - 4, Math.max(4, q.x + 9));
@@ -1879,8 +1881,7 @@
     if (el.temporalDuration) el.temporalDuration.textContent = formatDuration(span) + ' · ' + analysis.bins.length + (analysis.bins.length === 1 ? ' ventana' : ' ventanas');
     if (el.temporalCopy) {
       el.temporalCopy.textContent = 'Mismo intervalo y filtro que el heatmap del intervalo · ' +
-        (stateOnly ? 'Solo estado ' + (state.baseIndex + 1) : 'Todos los estados') + ' · ' +
-        formatTime(state.interval.start) + ' → ' + formatTime(state.interval.end) + ' · ventanas de 1 s.';
+        (stateOnly ? 'Solo estado ' + (state.baseIndex + 1) + ' · ventanas de 1 s desde el inicio del estado.' : 'Todos los estados · ventanas de 1 s desde el inicio del intervalo.');
     }
     if (el.temporalMeta) {
       el.temporalMeta.textContent = points.length
@@ -1892,10 +1893,9 @@
     if (el.temporalSummary) {
       el.temporalSummary.innerHTML = '';
       var chips = [
-        ['Intervalo', formatTime(state.interval.start) + ' → ' + formatTime(state.interval.end)],
         ['Filtro', stateOnly ? 'Estado ' + (state.baseIndex + 1) : 'Todos los estados'],
+        ['Ventanas 1 s', analysis.bins.length ? '1 → ' + analysis.bins.length : '0'],
         ['Puntos', formatNumber(points.length)],
-        ['Ventanas 1 s', String(analysis.bins.length)],
         ['Recorrido', Math.round(analysis.totalPath) + ' px'],
         ['Paso medio', Math.round(analysis.avgStep) + ' px'],
         ['Zona dominante', topZoneFor(points)]
@@ -1921,7 +1921,7 @@
         analysis.bins.forEach(function (b) {
           var tr = document.createElement('tr');
           var cells = [
-            formatTime(b.t0) + ' – ' + formatTime(b.t1),
+            String(b.rel),
             String(b.count),
             b.region,
             b.element,

@@ -9,7 +9,7 @@ La evaluación es **cualitativa y de atención**. No se buscan promedios numéri
 - El heatmap del intervalo y el paso temporal usan **el mismo intervalo y filtro**.
 - Por defecto se usa **Solo este estado**: el intervalo corresponde a la vista fija capturada y a los puntos de mirada de ese estado.
 - Al desactivar **Solo este estado**, ambos analizan todos los puntos del intervalo seleccionado (tarea, ventana automática o intervalo manual).
-- La trayectoria temporal agrupa la mirada en **ventanas de 1 segundo** (más estables que 0.5 s con muestras cada 100 ms).
+- La trayectoria temporal agrupa la mirada en **ventanas de 1 segundo** (más estables que 0.5 s con muestras cada 100 ms). Las marcas temporales son relativas al estado y empiezan en **1**, sin segundos absolutos.
 - En cada ventana se calcula: cantidad de puntos, zona dominante, elemento/nodo observado, centro de mirada `(x, y)` y desplazamiento respecto a la ventana anterior.
 - El resumen numérico muestra recorrido total, desplazamiento medio por ventana, desplazamiento neto y zona dominante.
 
