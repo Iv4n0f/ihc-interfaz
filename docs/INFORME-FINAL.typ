@@ -446,6 +446,18 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
   #v(6pt)
 ]
 
+#let user-evidence-pair(n, path1, path2, note) = block(width: 100%, breakable: false)[
+  #text(size: 11pt, weight: "bold", fill: rgb("#1E2A44"))[Usuario #n]
+  #v(3pt)
+  #grid(columns: (1fr, 1fr), gutter: 5pt,
+    block(width: 100%, stroke: 0.5pt + luma(175), radius: 2pt, clip: true)[#image(path1, width: 100%)],
+    block(width: 100%, stroke: 0.5pt + luma(175), radius: 2pt, clip: true)[#image(path2, width: 100%)]
+  )
+  #v(3pt)
+  #text(size: 9pt, fill: luma(45))[#note]
+  #v(6pt)
+]
+
 #user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Permaneció unos 10 segundos mirando los dos nodos iniciales sin comprender cómo continuar; fue necesario explicarle qué era una rama de estudio y cómo se usaba. La atención sostenida en ambos nodos evidencia una barrera de entrada en la metáfora de exploración por ramas.")
 #v(4pt)
 #user-evidence(2, "evaluacion/usuario-02.png", "Usuario 2 lee la respuesta «¿Qué falta investigar?»: el heatmap y las primeras ventanas del recorrido se concentran en su texto y viñetas. Luego la mirada salta a las preguntas sugeridas del asistente, donde continúa el recorrido. El patrón muestra el paso de la comprensión de la respuesta a la búsqueda de una acción siguiente, en una interfaz donde ambas zonas estaban separadas.")
@@ -456,7 +468,7 @@ La evaluación es cualitativa y se centra en la atención visual. Cada usuario e
 #pagebreak()
 #user-evidence(5, "evaluacion/usuario-05.png", "Usuario 5 corresponde a la nueva versión de la interfaz. En la versión anterior, cada respuesta del LLM sobre un paper creaba un nodo nuevo, lo que obligaba a mover la mirada para leer cada respuesta y resultaba incómodo e innecesario cuando solo se quería resolver una duda puntual. En el nuevo diseño, el prompt y la respuesta están dentro del mismo nodo de paper: el nodo es autocontenido y reúne todo lo relacionado con ese paper, por lo que preguntar y leer la respuesta resulta más rápido y cómodo, y el usuario puede concentrarse en comprender ese paper específico.")
 #v(4pt)
-#user-evidence(6, "evaluacion/usuario-06.png", "Explicación pendiente de la captura.")
+#user-evidence-pair(6, "evaluacion/usuario-06-1.png", "evaluacion/usuario-06-2.png", "Usuario 6 sigue el flujo de forma ordenada y sin necesidad de explicaciones. Primero observa el nodo inicial: la pregunta y lo que la IA entendió de su prompt; luego pasa al nodo de exploración, donde revisa los criterios y las razones con los que la IA sugiere los papers. El recorrido temporal y el heatmap se mantienen en esa secuencia —pregunta inicial, interpretación y exploración recomendada—, lo que muestra una lectura ordenada y predecible del flujo.")
 #pagebreak()
 #user-evidence(7, "evaluacion/usuario-07.png", "Explicación pendiente de la captura.")
 #v(4pt)
