@@ -446,7 +446,7 @@ La evaluación se plantea de forma cualitativa y centrada en la atención visual
   #v(6pt)
 ]
 
-#user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Explicación pendiente de la captura: describir qué zona concentra la atención y qué indica el recorrido temporal.")
+#user-evidence(1, "evaluacion/usuario-01.png", "Usuario 1 corresponde a la versión anterior de la interfaz. Permaneció aproximadamente 10 segundos observando los dos nodos iniciales sin comprender cómo continuar, por lo que fue necesario explicarle qué era una rama de estudio y cómo se utilizaba en la interfaz. La atención sostenida en ambos nodos, sin un avance claro, evidencia una barrera de entrada asociada a la metáfora de exploración por ramas.")
 #v(4pt)
 #user-evidence(2, "evaluacion/usuario-02.png", "Explicación pendiente de la captura.")
 #pagebreak()
