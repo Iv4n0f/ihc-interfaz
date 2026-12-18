@@ -431,7 +431,7 @@ El análisis se presenta en dos niveles: las *tareas de usuario (UT)* describen 
 // ===================== 3. EVALUACIÓN =====================
 = 3. Evaluación con eye tracking
 
-La evaluación se plantea de forma cualitativa y centrada en la atención visual. Cada usuario exploró la demo con libertad: no se le indicó una secuencia exacta de pasos y el tiempo dedicado a leer, comparar o volver atrás varió según su interés, su comprensión del tema y la curiosidad que le despertó la propuesta. Por eso no se usan promedios numéricos como criterio de éxito: reducir la experiencia a tiempos o conteos ocultaría diferencias relevantes y señales valiosas de cada recorrido. Las nueve capturas se etiquetan como Usuario 1 a Usuario 9 y muestran el heatmap y/o el paso temporal del intervalo analizado. La explicación de cada una interpreta dónde mira el usuario, qué zona domina y qué señal útil aporta sobre la interfaz.
+La evaluación es cualitativa y se centra en la atención visual. Cada usuario exploró la demo con libertad: no se le indicó una secuencia exacta de pasos y el tiempo dedicado a leer, comparar o volver atrás varió según su interés y comprensión del tema. Por eso no se usan promedios numéricos como criterio de éxito, ya que cada recorrido aporta información distinta. Las nueve capturas se etiquetan como Usuario 1 a Usuario 9 y muestran el heatmap y/o el paso temporal del intervalo analizado. La explicación de cada una describe dónde mira el usuario, qué zona domina y qué indica sobre la interfaz.
 
 #let user-evidence(n, path, note) = block(width: 100%, breakable: false)[
   #text(size: 11pt, weight: "bold", fill: rgb("#1E2A44"))[Usuario #n]
@@ -488,11 +488,6 @@ La siguiente tabla resume los cambios realizados en la interfaz. Los cuatro prim
     thumb("presentacion/06-siguiente-pregunta.png", "Siguientes preguntas.")
   )]
 )
-
-#v(6pt)
-#text(size: 8.5pt, fill: luma(95))[
-  *Nota:* el cambio 3 responde a la evidencia de la Sesión 05, donde la mirada se concentró en la barra de desplazamiento de la comparativa. El cambio 5 reorganiza el flujo completo para alinearlo con las tareas de usuario UT-1 a UT-4 y las tareas de interfaz IT-1 a IT-4.
-]
 
 #set text(size: 9.8pt)
 
